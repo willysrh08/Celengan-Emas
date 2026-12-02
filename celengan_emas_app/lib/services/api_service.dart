@@ -1,7 +1,21 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+/// Hasil pengiriman kode OTP dari server.
+class OtpSendResult {
+  const OtpSendResult({
+    required this.message,
+    required this.expiresInSeconds,
+    required this.resendCooldownSeconds,
+  });
+
+  final String message;
+  final int expiresInSeconds;
+  final int resendCooldownSeconds;
+}
 
 class AuthResult {
   const AuthResult({required this.token, required this.message});
@@ -23,21 +37,18 @@ class ApiException implements Exception {
 class ApiService {
   ApiService._();
 
-  // Gunakan 10.0.2.2 untuk Android Emulator, atau IP lokal komputer (misal: 192.168.x.x) jika pakai HP asli
+
   static const String baseUrl = 'http://localhost:8000/api';
   static const String tokenKey = 'sanctum_token';
   static const Duration _timeout = Duration(seconds: 15);
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
-  /// Jembatan sementara antara PIN 4 digit pada UI dan password di backend.
-  /// Backend belum menerima PIN, jadi PIN + email diubah menjadi password
+  
   /// deterministik yang memenuhi syarat minimal 8 karakter dan `confirmed`.
   static String passwordFromPin(String pin, String email) {
     return 'CE-$pin-${email.trim().toLowerCase()}';
   }
 
-  /// Backend saat ini hanya mengenali email, sehingga nomor WhatsApp dipetakan
-  /// ke alias email yang stabil agar alur login WhatsApp tetap dapat dikirim.
   static String emailFromPhone(String phone) {
     return 'wa${normalizePhone(phone)}@celengan.local';
   }
@@ -93,26 +104,45 @@ class ApiService {
     });
   }
 
-  static Future<void> sendOtp({
+  static Future<OtpSendResult> sendOtp({
     required String target,
     required String type,
   }) async {
-    await _post('/send-otp', <String, String>{
+    final payload = await _post('/send-otp', <String, String>{
       'target': target,
       'type': type,
     });
+    final data = payload['data'];
+    final expiresIn = data is Map && data['expires_in_seconds'] is int
+        ? data['expires_in_seconds'] as int
+        : 300;
+    final cooldown = data is Map && data['resend_cooldown_seconds'] is int
+        ? data['resend_cooldown_seconds'] as int
+        : 60;
+    final message = payload['message'] is String
+        ? payload['message'] as String
+        : 'Kode OTP dikirim ke $target.';
+
+    return OtpSendResult(
+      message: message,
+      expiresInSeconds: expiresIn,
+      resendCooldownSeconds: cooldown,
+    );
   }
 
-  static Future<void> verifyOtp({
+  static Future<String> verifyOtp({
     required String target,
     required String type,
     required String code,
   }) async {
-    await _post('/verify-otp', <String, String>{
+    final payload = await _post('/verify-otp', <String, String>{
       'target': target,
       'type': type,
       'code': code,
     });
+    return payload['message'] is String
+        ? payload['message'] as String
+        : 'Kode OTP berhasil diverifikasi.';
   }
 
   static Future<void> saveToken(String token) async {
@@ -127,7 +157,6 @@ class ApiService {
     await _storage.delete(key: tokenKey);
   }
 
-  /// Data akun yang sedang login (GET /api/user). Dipakai di halaman Profil.
   static Future<Map<String, dynamic>> getUser() async {
     final token = await readToken();
     if (token == null) {
@@ -201,7 +230,12 @@ class ApiService {
             body: body,
           )
           .timeout(_timeout);
-    } catch (_) {
+    } on TimeoutException {
+      throw const ApiException(
+        'Waktu koneksi ke server habis. Silakan coba lagi.',
+      );
+    } catch (error) {
+      debugPrint('ApiService._post($path) error: $error');
       throw const ApiException(
         'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
       );

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OtpCodeMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -32,6 +34,46 @@ class AuthApiTest extends TestCase
 
         $this->assertModelExists($user);
         $this->assertSame(true, Hash::check('password123', $user->password));
+        $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_register_marks_email_verified_after_email_otp_verification(): void
+    {
+        Mail::fake();
+
+        $this->postJson('/api/send-otp', [
+            'target' => 'Aqwila@Example.com',
+            'type' => 'email',
+        ])->assertOk();
+
+        $sentCode = null;
+        Mail::assertSent(OtpCodeMail::class, function (OtpCodeMail $mail) use (&$sentCode): bool {
+            $sentCode = $mail->code;
+
+            return true;
+        });
+        $this->assertIsString($sentCode);
+
+        $this->postJson('/api/verify-otp', [
+            'target' => 'Aqwila@Example.com',
+            'type' => 'email',
+            'code' => $sentCode,
+        ])->assertOk();
+
+        $response = $this->postJson('/api/register', [
+            'name' => 'Aqwila Pratama',
+            'email' => 'aqwila@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('success', true);
+
+        $this->assertNotNull($response->json('data.user.email_verified_at'));
+
+        $user = User::where('email', 'aqwila@example.com')->firstOrFail();
+        $this->assertNotNull($user->email_verified_at);
     }
 
     public function test_register_returns_422_for_duplicate_email(): void

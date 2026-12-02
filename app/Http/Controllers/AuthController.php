@@ -19,9 +19,14 @@ class AuthController extends Controller
 {
     private const TOKEN_NAME = 'celengan-emas-mobile';
 
-    public function register(RegisterRequest $request): JsonResponse
+    public function register(RegisterRequest $request, OtpService $otpService): JsonResponse
     {
-        $user = User::create($request->safe()->only(['name', 'email', 'password']));
+        $validated = $request->safe()->only(['name', 'email', 'password']);
+        $user = User::create($validated);
+
+        if ($otpService->consumeEmailVerification($user->email)) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
 
         return response()->json([
             'success' => true,
@@ -81,6 +86,7 @@ class AuthController extends Controller
                 'target' => $data['target'],
                 'type' => $data['type'],
                 'expires_in_seconds' => OtpService::EXPIRY_MINUTES * 60,
+                'resend_cooldown_seconds' => OtpService::RESEND_COOLDOWN_SECONDS,
             ],
         ]);
     }
@@ -131,7 +137,7 @@ class AuthController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, email: string}
+     * @return array{id: int, name: string, email: string, email_verified_at: ?string}
      */
     private function userPayload(User $user): array
     {
@@ -139,6 +145,7 @@ class AuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'email_verified_at' => $user->email_verified_at?->toIso8601String(),
         ];
     }
 }

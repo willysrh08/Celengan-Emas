@@ -31,10 +31,20 @@ class _SignUpPageState extends State<SignUpPage> {
   bool _isLoading = false;
   bool _isSendingOtp = false;
   String? _otpTarget;
+  DateTime? _otpExpiresAt;
+  String? _verifiedTarget;
+  String? _verifiedType;
+  String? _verifiedOtpCode;
   Timer? _resendTimer;
   int _resendSeconds = 0;
 
   static const int _otpResendCooldownSeconds = 60;
+
+  bool _isOtpAlreadyVerified(String target, String type, String code) {
+    return _verifiedTarget == target &&
+        _verifiedType == type &&
+        _verifiedOtpCode == code;
+  }
 
   @override
   void dispose() {
@@ -92,6 +102,10 @@ class _SignUpPageState extends State<SignUpPage> {
       _selectedOtpMethod = method;
       _otpSent = false;
       _otpTarget = null;
+      _otpExpiresAt = null;
+      _verifiedTarget = null;
+      _verifiedType = null;
+      _verifiedOtpCode = null;
       _resendSeconds = 0;
       for (final controller in _otpControllers) {
         controller.clear();
@@ -145,19 +159,26 @@ class _SignUpPageState extends State<SignUpPage> {
 
     setState(() => _isSendingOtp = true);
     try {
-      await ApiService.sendOtp(target: target, type: type);
+      final result = await ApiService.sendOtp(target: target, type: type);
       if (!mounted) {
         return;
       }
       setState(() {
         _otpSent = true;
         _otpTarget = target;
+        _otpExpiresAt = DateTime.now().add(
+          Duration(seconds: result.expiresInSeconds),
+        );
+        _verifiedTarget = null;
+        _verifiedType = null;
+        _verifiedOtpCode = null;
         for (final controller in _otpControllers) {
           controller.clear();
         }
       });
-      _showMessage('Kode OTP dikirim ke $target.');
-      _startResendCountdown();
+      final expiryMinutes = (result.expiresInSeconds / 60).ceil();
+      _showMessage('${result.message} Berlaku selama $expiryMinutes menit.');
+      _startResendCountdown(result.resendCooldownSeconds);
     } on ApiException catch (exception) {
       _showMessage(exception.message);
     } catch (_) {
@@ -169,12 +190,12 @@ class _SignUpPageState extends State<SignUpPage> {
     }
   }
 
-  void _startResendCountdown() {
+  void _startResendCountdown([int seconds = _otpResendCooldownSeconds]) {
     _resendTimer?.cancel();
     if (!mounted) {
       return;
     }
-    setState(() => _resendSeconds = _otpResendCooldownSeconds);
+    setState(() => _resendSeconds = seconds);
     _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
@@ -208,13 +229,22 @@ class _SignUpPageState extends State<SignUpPage> {
     if (phone.length < 10 || phone.length > 15) {
       return 'Nomor WhatsApp tidak valid. Gunakan 10–15 digit angka.';
     }
-    if (!_otpSent) {
+    if (!_otpSent || _otpTarget == null) {
       return 'Silakan kirim kode OTP terlebih dahulu.';
+    }
+    if (_otpTarget != _otpDestination) {
+      return 'Tujuan OTP berubah. Silakan kirim ulang kode OTP.';
     }
 
     final otp = _otpControllers.map((controller) => controller.text).join();
     if (otp.length != 6) {
       return 'Kode OTP harus 6 digit lengkap.';
+    }
+    final type = _selectedOtpMethod == 'WhatsApp' ? 'wa' : 'email';
+    if (!_isOtpAlreadyVerified(_otpDestination, type, otp) &&
+        _otpExpiresAt != null &&
+        DateTime.now().isAfter(_otpExpiresAt!)) {
+      return 'Kode OTP sudah kadaluarsa. Silakan kirim ulang kode baru.';
     }
 
     final pin = _pinControllers.map((controller) => controller.text).join();
@@ -234,12 +264,20 @@ class _SignUpPageState extends State<SignUpPage> {
     setState(() => _isLoading = true);
     try {
       final email = _emailController.text.trim();
+      final target = _otpTarget ?? _otpDestination;
+      final type = _selectedOtpMethod == 'WhatsApp' ? 'wa' : 'email';
+      final otp = _otpControllers.map((controller) => controller.text).join();
 
-      await ApiService.verifyOtp(
-        target: _otpTarget ?? _otpDestination,
-        type: _selectedOtpMethod == 'WhatsApp' ? 'wa' : 'email',
-        code: _otpControllers.map((controller) => controller.text).join(),
-      );
+      if (!_isOtpAlreadyVerified(target, type, otp)) {
+        await ApiService.verifyOtp(
+          target: target,
+          type: type,
+          code: otp,
+        );
+        _verifiedTarget = target;
+        _verifiedType = type;
+        _verifiedOtpCode = otp;
+      }
 
       final password = ApiService.passwordFromPin(
         _pinControllers.map((controller) => controller.text).join(),
@@ -526,8 +564,24 @@ class _SignUpPageState extends State<SignUpPage> {
                         side: BorderSide(color: const Color(0xFFF2CA50).withOpacity(0.4)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      icon: const Icon(Icons.send, size: 14, color: Color(0xFFF2CA50)),
-                      label: Text('Kirim Kode OTP via $_selectedOtpMethod', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFF2CA50))),
+                      icon: _isSendingOtp
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(0xFFF2CA50),
+                              ),
+                            )
+                          : const Icon(Icons.send, size: 14, color: Color(0xFFF2CA50)),
+                      label: Text(
+                        _isSendingOtp
+                            ? 'Mengirim Kode OTP...'
+                            : _resendSeconds > 0
+                                ? 'Kirim Ulang OTP (${_resendSeconds}s)'
+                                : 'Kirim Kode OTP via $_selectedOtpMethod',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFF2CA50)),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -546,7 +600,10 @@ class _SignUpPageState extends State<SignUpPage> {
                       TextButton(
                         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
                         onPressed: (_isLoading || _isSendingOtp || _resendSeconds > 0) ? null : _handleSendOtp,
-                        child: Text('Kirim Ulang (${_resendSeconds > 0 ? _resendSeconds : 58}s)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFFF2CA50))),
+                        child: Text(
+                          _resendSeconds > 0 ? 'Kirim Ulang (${_resendSeconds}s)' : 'Kirim Ulang',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFFF2CA50)),
+                        ),
                       ),
                     ],
                   ),
@@ -651,11 +708,24 @@ class _SignUpPageState extends State<SignUpPage> {
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Text('Buat Akun Sekarang', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward, size: 16),
-                        ],
+                        children: _isLoading
+                            ? const [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFF3C2F00),
+                                  ),
+                                ),
+                                SizedBox(width: 8),
+                                Text('Memproses...', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                              ]
+                            : const [
+                                Text('Buat Akun Sekarang', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                SizedBox(width: 8),
+                                Icon(Icons.arrow_forward, size: 16),
+                              ],
                       ),
                     ),
                   ),

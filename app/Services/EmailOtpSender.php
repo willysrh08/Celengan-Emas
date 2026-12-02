@@ -14,6 +14,14 @@ class EmailOtpSender implements OtpSender
             throw new RuntimeException('Mailer log tidak dapat digunakan untuk mengirim OTP email.');
         }
 
+        if (config('mail.default') === 'resend') {
+            $apiKey = config('services.resend.key');
+
+            if (! is_string($apiKey) || $apiKey === '') {
+                throw new RuntimeException('RESEND_API_KEY belum dikonfigurasi.');
+            }
+        }
+
         Mail::to($target)->send(new OtpCodeMail($code));
     }
 }

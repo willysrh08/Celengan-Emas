@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\OtpCodeMail;
 use App\Models\OtpCode;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +31,8 @@ class OtpApiTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.target', 'aqwila@example.com')
             ->assertJsonPath('data.type', 'email')
-            ->assertJsonPath('data.expires_in_seconds', 300);
+            ->assertJsonPath('data.expires_in_seconds', 300)
+            ->assertJsonPath('data.resend_cooldown_seconds', 60);
 
         $otpCode = OtpCode::query()->where('target', 'aqwila@example.com')->firstOrFail();
         $sentCode = null;
@@ -567,5 +569,54 @@ class OtpApiTest extends TestCase
         $this->postJson('/api/verify-otp', [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['target', 'type', 'code']);
+    }
+
+    public function test_send_otp_returns_502_when_resend_key_is_unconfigured(): void
+    {
+        config()->set('mail.default', 'resend');
+        config()->set('services.resend.key', null);
+        Mail::fake();
+
+        $response = $this->postJson('/api/send-otp', [
+            'target' => 'aqwila@example.com',
+            'type' => 'email',
+        ]);
+
+        $response->assertStatus(502)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Kode OTP gagal dikirim. Silakan coba lagi.');
+
+        Mail::assertNothingSent();
+        $this->assertSame(0, OtpCode::count());
+    }
+
+    public function test_verify_otp_marks_existing_unverified_user_email_as_verified(): void
+    {
+        Mail::fake();
+
+        $user = User::factory()->unverified()->create([
+            'email' => 'aqwila@example.com',
+        ]);
+
+        $this->postJson('/api/send-otp', [
+            'target' => 'aqwila@example.com',
+            'type' => 'email',
+        ])->assertOk();
+
+        $sentCode = null;
+        Mail::assertSent(OtpCodeMail::class, function (OtpCodeMail $mail) use (&$sentCode): bool {
+            $sentCode = $mail->code;
+
+            return true;
+        });
+        $this->assertIsString($sentCode);
+
+        $this->postJson('/api/verify-otp', [
+            'target' => 'aqwila@example.com',
+            'type' => 'email',
+            'code' => $sentCode,
+        ])->assertOk();
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 }

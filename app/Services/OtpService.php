@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Exceptions\OtpDeliveryFailedException;
 use App\Exceptions\OtpResendThrottledException;
 use App\Models\OtpCode;
+use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
 use Throwable;
@@ -18,6 +20,8 @@ class OtpService
     public const RESEND_COOLDOWN_SECONDS = 60;
 
     public const MAX_ATTEMPTS = 5;
+
+    public const VERIFIED_EMAIL_TTL_MINUTES = 15;
 
     public function __construct(
         private readonly EmailOtpSender $emailSender,
@@ -56,6 +60,10 @@ class OtpService
             ->where('channel', $channel)
             ->whereNull('consumed_at')
             ->delete();
+
+        if ($channel === 'email') {
+            Cache::forget($this->emailVerificationCacheKey($target));
+        }
 
         $otpCode = OtpCode::create([
             'target' => $target,
@@ -101,10 +109,51 @@ class OtpService
             return false;
         }
 
-        return OtpCode::query()
+        $consumed = OtpCode::query()
             ->where('id', $otpCode->id)
             ->whereNull('consumed_at')
             ->update(['consumed_at' => now()]) === 1;
+
+        if ($consumed && $channel === 'email') {
+            $this->markEmailAsVerified($target);
+        }
+
+        return $consumed;
+    }
+
+    /**
+     * Consume the temporary email verification marker created after OTP verification.
+     */
+    public function consumeEmailVerification(string $email): bool
+    {
+        return Cache::pull($this->emailVerificationCacheKey($email)) === true;
+    }
+
+    private function markEmailAsVerified(string $email): void
+    {
+        $normalizedEmail = $this->normalizeEmail($email);
+
+        Cache::put(
+            $this->emailVerificationCacheKey($normalizedEmail),
+            true,
+            now()->addMinutes(self::VERIFIED_EMAIL_TTL_MINUTES),
+        );
+
+        $user = User::query()->where('email', $normalizedEmail)->first();
+
+        if ($user !== null && $user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+    }
+
+    private function emailVerificationCacheKey(string $email): string
+    {
+        return 'otp:email-verified:'.sha1($this->normalizeEmail($email));
+    }
+
+    private function normalizeEmail(string $email): string
+    {
+        return mb_strtolower(trim($email));
     }
 
     /**
