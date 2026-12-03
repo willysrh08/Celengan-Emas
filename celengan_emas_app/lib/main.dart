@@ -1,11 +1,18 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
+import 'models/gold_asset.dart';
+import 'models/gold_market_price.dart';
+import 'models/gold_transaction.dart';
+import 'pages/common.dart';
+import 'pages/gold_asset_form_sheet.dart';
 import 'pages/harga_pasar_page.dart';
 import 'pages/koleksi_page.dart';
 import 'pages/profil_page.dart';
 import 'pages/transaksi_page.dart';
+import 'services/api_service.dart';
+import 'services/gold_asset_repository.dart';
+import 'services/market_price_repository.dart';
+import 'services/transaction_repository.dart';
 import 'services/welcome_page.dart' as services_welcome;
 
 void main() => runApp(const CelenganEmasApp());
@@ -103,28 +110,116 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _isBalanceHidden = false;
   late int _currentIndex = widget.initialIndex;
-  final String authToken = "MASUKKAN_TOKEN_SANCTUM_ANDA";
 
-  Map<String, dynamic> _dummyData() => {
-    'total_estimated_value': 184750000,
-    'total_weight': 135.50,
-    'assets': [
-      {'name': 'Antam CertiCard 50g', 'weight': 50.00, 'purchase_price': 66000000, 'location': 'Brankas Toko', 'category': 'Logam Mulia'},
-      {'name': 'Gelang Rantai Figaro 25g', 'weight': 25.00, 'purchase_price': 23000000, 'location': 'Simpan Mandiri', 'category': 'Perhiasan'},
-      {'name': 'Batangan UBS Gold 10g', 'weight': 10.00, 'purchase_price': 13200000, 'location': 'Brankas Toko', 'category': 'Logam Mulia'},
-    ]
-  };
+  final GoldAssetRepository _assetRepository = const GoldAssetRepository();
+  final TransactionRepository _transactionRepository =
+      const TransactionRepository();
+  final MarketPriceRepository _marketPriceRepository =
+      const MarketPriceRepository();
 
-  Future<Map<String, dynamic>> fetchGoldData() async {
-    try {
-      final response = await http.get(
-        Uri.parse('http://192.168.1.15:8000/api/gold-assets'),
-        headers: {'Authorization': 'Bearer $authToken', 'Accept': 'application/json'},
-      );
-      return response.statusCode == 200 ? json.decode(response.body) : _dummyData();
-    } catch (_) {
-      return _dummyData();
+  GoldPortfolio? _portfolio;
+  GoldTransactionSummary? _transactionSummary;
+  GoldMarketPrice? _marketPrice;
+  String _userName = 'Pengguna';
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboardData();
+  }
+
+  Future<void> _loadDashboardData() async {
+    if (mounted && _portfolio == null) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
     }
+
+    String? error;
+
+    try {
+      final user = await ApiService.getUser();
+      final name = user['name'];
+      if (mounted && name is String && name.trim().isNotEmpty) {
+        setState(() => _userName = name.trim());
+      }
+    } catch (_) {
+      // Abaikan jika profil gagal dimuat terpisah; error utama ditangani di bawah.
+    }
+
+    try {
+      final results = await Future.wait<dynamic>(<Future<dynamic>>[
+        _assetRepository.fetchPortfolio(),
+        _transactionRepository.fetchTransactions(),
+        _marketPriceRepository.fetchMarketPrice(),
+      ]);
+
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _portfolio = results[0] as GoldPortfolio;
+        _transactionSummary = results[1] as GoldTransactionSummary;
+        _marketPrice = results[2] as GoldMarketPrice;
+        _isLoading = false;
+        _errorMessage = null;
+      });
+      return;
+    } on ApiException catch (exception) {
+      error = exception.message;
+    } catch (_) {
+      error = 'Gagal memuat data portofolio emas.';
+    }
+
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _isLoading = false;
+      _errorMessage = error;
+    });
+  }
+
+  Future<void> _handleCreateAsset() async {
+    final created = await showGoldAssetFormSheet(
+      context,
+      onSubmit: (asset) => _assetRepository.createAsset(asset),
+    );
+    if (created == true && mounted) {
+      await _loadDashboardData();
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aset emas berhasil dicatat.')),
+      );
+    }
+  }
+
+  Future<void> _handleUpdateAsset(GoldAsset asset) async {
+    await _assetRepository.updateAsset(asset);
+    await _loadDashboardData();
+  }
+
+  Future<void> _handleDeleteAsset(int assetId) async {
+    await _assetRepository.deleteAsset(assetId);
+    await _loadDashboardData();
+  }
+
+  String _formatCompactProfit(double profit) {
+    final absProfit = profit.abs();
+    final sign = profit >= 0 ? '+' : '-';
+    if (absProfit >= 1000000) {
+      final jt = (absProfit / 1000000)
+          .toStringAsFixed(2)
+          .replaceAll('.', ',')
+          .replaceAll(RegExp(r',?0+$'), '');
+      return '${sign}Rp $jt Jt';
+    }
+    return '$sign${formatRupiah(absProfit)}';
   }
 
   @override
@@ -146,12 +241,12 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
+                children: [
                   Row(children: [
-                    Text('Halo, ', style: TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
-                    Text('Aqwila', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
+                    const Text('Halo, ', style: TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
+                    Text(_userName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
                   ]),
-                  Text('Celengan Emas', style: TextStyle(fontSize: 10, color: Color(0xFFF2CA50), fontWeight: FontWeight.w500)),
+                  const Text('Celengan Emas', style: TextStyle(fontSize: 10, color: Color(0xFFF2CA50), fontWeight: FontWeight.w500)),
                 ],
               ),
             ],
@@ -169,237 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      body: _currentIndex != 0 ? _buildTab() : FutureBuilder<Map<String, dynamic>>(
-        future: fetchGoldData(),
-        builder: (context, snapshot) {
-          final data = snapshot.data ?? _dummyData();
-          final totalValue = data['total_estimated_value'] ?? 184750000;
-          final totalWeight = data['total_weight'] ?? 135.50;
-          final assets = data['assets'] ?? [];
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 90),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Net Worth Hero Card
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1F2022), borderRadius: BorderRadius.circular(16),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 15, offset: const Offset(0, 5))],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Total Estimasi Nilai Emas', style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
-                          IconButton(
-                            padding: EdgeInsets.zero, constraints: const BoxConstraints(),
-                            icon: Icon(_isBalanceHidden ? Icons.visibility_off : Icons.visibility, color: const Color(0xFFD0C5AF), size: 20),
-                            onPressed: () => setState(() => _isBalanceHidden = !_isBalanceHidden),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _isBalanceHidden ? 'Rp ••••••••••' : 'Rp ${_formatCurrency(totalValue)}',
-                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFFE3E2E5), letterSpacing: -0.5),
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.only(top: 12),
-                        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF4D4635), width: 0.3))),
-                        child: Row(
-                          children: [
-                            Expanded(child: _buildInfoCard(
-                              icon: Icons.scale, iconColor: const Color(0xFFF2CA50), iconBg: const Color(0xFFF2CA50).withOpacity(0.1),
-                              title: 'Total Berat', badge: '24K', value: '$totalWeight', unit: 'g',
-                            )),
-                            const SizedBox(width: 10),
-                            Expanded(child: _buildInfoCard(
-                              icon: Icons.trending_up, iconColor: const Color(0xFF34D399), iconBg: const Color(0xFF10B981).withOpacity(0.15),
-                              title: 'Keuntungan', customContent: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: const [
-                                  SizedBox(height: 2),
-                                  Text('+Rp 5,72 Jt', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF34D399))),
-                                  Text('(+3.2%)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF34D399))),
-                                ],
-                              ),
-                            )),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // 2. Live Price Ticker
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(12)),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
-                          const SizedBox(width: 8),
-                          const Text('Harga Toko Hari Ini', style: TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
-                        ],
-                      ),
-                      Row(
-                        children: const [
-                          Text('24K: Rp1.320.000/g', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
-                          SizedBox(width: 8),
-                          Text('▲ 0.8%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF34D399))),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // 3. Action Buttons
-                Column(
-                  children: [
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF2CA50), foregroundColor: const Color(0xFF3C2F00),
-                        minimumSize: const Size(double.infinity, 50),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 4,
-                      ),
-                      onPressed: () {},
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Icon(Icons.add_circle, size: 20),
-                          SizedBox(width: 8),
-                          Text('Catat Aset Emas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(child: _buildActionButton(Icons.calculate, 'Kalkulator Emas')),
-                        const SizedBox(width: 10),
-                        Expanded(child: _buildActionButton(Icons.verified_user, 'Cek Sertifikat')),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // 4. Asset Composition
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(16)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('KOMPOSISI PORTOFOLIO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5)),
-                          Text('Total $totalWeight gr', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        height: 10,
-                        decoration: BoxDecoration(color: const Color(0xFF343537), borderRadius: BorderRadius.circular(99)),
-                        child: Row(
-                          children: [
-                            Expanded(flex: 7, child: Container(decoration: BoxDecoration(color: const Color(0xFFF2CA50), borderRadius: BorderRadius.circular(99)))),
-                            const SizedBox(width: 2),
-                            Expanded(flex: 2, child: Container(decoration: BoxDecoration(color: const Color(0xFFB89065), borderRadius: BorderRadius.circular(99)))),
-                            const SizedBox(width: 2),
-                            Expanded(flex: 1, child: Container(decoration: BoxDecoration(color: const Color(0xFF7D8774), borderRadius: BorderRadius.circular(99)))),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          _CompositionLegend(color: Color(0xFFF2CA50), title: 'Logam Mulia ', percentage: '70%', textColor: Color(0xFFF2CA50)),
-                          _CompositionLegend(color: Color(0xFFB89065), title: 'Perhiasan ', percentage: '20%', textColor: Color(0xFFC9A47C)),
-                          _CompositionLegend(color: Color(0xFF7D8774), title: 'Tabungan ', percentage: '10%', textColor: Color(0xFF98A58F)),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // 5. Recent Assets List
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(children: const [
-                      Icon(Icons.history, color: Color(0xFFF2CA50), size: 18),
-                      SizedBox(width: 6),
-                      Text('ASET TERAKHIR DITAMBAHKAN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5)),
-                    ]),
-                    TextButton(
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
-                      onPressed: () => setState(() => _currentIndex = 1),
-                      child: Row(children: const [
-                        Text('Lihat Semua', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF2CA50))),
-                        Icon(Icons.arrow_forward, size: 14, color: Color(0xFFF2CA50)),
-                      ]),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: assets.length,
-                  itemBuilder: (context, index) {
-                    var item = assets[index];
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(12)),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 44, height: 44,
-                                decoration: BoxDecoration(color: const Color(0xFF292A2C), borderRadius: BorderRadius.circular(8)),
-                                child: const Center(child: Icon(Icons.shield, color: Color(0xFFF2CA50), size: 22)),
-                              ),
-                              const SizedBox(width: 12),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(item['name'], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
-                                  const SizedBox(height: 2),
-                                  Text('${item['weight']} gr • ${item['location'] ?? 'Brankas'}', style: const TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
-                                ],
-                              ),
-                            ],
-                          ),
-                          Text('Rp ${_formatCurrency(item['purchase_price'])}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+      body: _currentIndex != 0 ? _buildTab() : _buildHomeBody(),
       bottomNavigationBar: Container(
         height: 64,
         decoration: BoxDecoration(
@@ -414,6 +279,325 @@ class _HomeScreenState extends State<HomeScreen> {
             _buildNavItem(2, Icons.receipt_long, 'Transaksi'),
             _buildNavItem(3, Icons.bar_chart, 'Harga Pasar'),
             _buildNavItem(4, Icons.account_circle, 'Profil / Akun'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHomeBody() {
+    if (_isLoading && _portfolio == null) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFFF2CA50)),
+      );
+    }
+
+    if (_errorMessage != null && _portfolio == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Color(0xFFD0C5AF)),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _loadDashboardData,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFF2CA50),
+                  foregroundColor: const Color(0xFF3C2F00),
+                ),
+                child: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final portfolio = _portfolio;
+    final totalValue = (portfolio?.totalEstimatedValue ?? 0).round();
+    final totalWeight = portfolio?.totalWeight ?? 0.0;
+    final estimatedProfit = portfolio?.estimatedProfit ?? 0.0;
+    final profitPercent = portfolio?.profitPercent ?? 0.0;
+    final isProfitPositive = estimatedProfit >= 0;
+    final profitColor =
+        isProfitPositive ? const Color(0xFF34D399) : CeColors.red;
+    final price24k =
+        portfolio?.goldPricePerGram ?? _marketPrice?.pricePerGram24k ?? kGoldPricePerGram;
+    final priceChange =
+        portfolio?.priceChangePercent ?? _marketPrice?.changePercent ?? 0.0;
+    final assets = portfolio?.assets ?? const <GoldAsset>[];
+
+    final lmPct = portfolio?.composition['Logam Mulia']?.percentage ?? 0.0;
+    final jwlPct = portfolio?.composition['Perhiasan']?.percentage ?? 0.0;
+    final savPct = portfolio?.composition['Tabungan']?.percentage ?? 0.0;
+
+    return RefreshIndicator(
+      color: const Color(0xFFF2CA50),
+      onRefresh: _loadDashboardData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 90),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 1. Net Worth Hero Card
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1F2022), borderRadius: BorderRadius.circular(16),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 15, offset: const Offset(0, 5))],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Total Estimasi Nilai Emas', style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
+                      IconButton(
+                        padding: EdgeInsets.zero, constraints: const BoxConstraints(),
+                        icon: Icon(_isBalanceHidden ? Icons.visibility_off : Icons.visibility, color: const Color(0xFFD0C5AF), size: 20),
+                        onPressed: () => setState(() => _isBalanceHidden = !_isBalanceHidden),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isBalanceHidden ? 'Rp ••••••••••' : 'Rp ${_formatCurrency(totalValue)}',
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFFE3E2E5), letterSpacing: -0.5),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.only(top: 12),
+                    decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF4D4635), width: 0.3))),
+                    child: Row(
+                      children: [
+                        Expanded(child: _buildInfoCard(
+                          icon: Icons.scale, iconColor: const Color(0xFFF2CA50), iconBg: const Color(0xFFF2CA50).withOpacity(0.1),
+                          title: 'Total Berat', badge: '24K', value: formatGram(totalWeight), unit: 'g',
+                        )),
+                        const SizedBox(width: 10),
+                        Expanded(child: _buildInfoCard(
+                          icon: isProfitPositive ? Icons.trending_up : Icons.trending_down,
+                          iconColor: profitColor,
+                          iconBg: profitColor.withOpacity(0.15),
+                          title: 'Keuntungan', customContent: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 2),
+                              Text(
+                                _isBalanceHidden ? '••••' : _formatCompactProfit(estimatedProfit),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: profitColor),
+                              ),
+                              Text(
+                                '(${profitPercent >= 0 ? '+' : ''}${profitPercent.toStringAsFixed(1)}%)',
+                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: profitColor),
+                              ),
+                            ],
+                          ),
+                        )),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // 2. Live Price Ticker
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
+                      const SizedBox(width: 8),
+                      const Text('Harga Toko Hari Ini', style: TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Text('24K: Rp${_formatCurrency(price24k)}/g', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${priceChange >= 0 ? '▲' : '▼'} ${priceChange.abs().toStringAsFixed(1)}%',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: priceChange >= 0 ? const Color(0xFF34D399) : CeColors.red,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // 3. Action Buttons
+            Column(
+              children: [
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF2CA50), foregroundColor: const Color(0xFF3C2F00),
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 4,
+                  ),
+                  onPressed: _handleCreateAsset,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: const [
+                      Icon(Icons.add_circle, size: 20),
+                      SizedBox(width: 8),
+                      Text('Catat Aset Emas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: _buildActionButton(Icons.calculate, 'Kalkulator Emas')),
+                    const SizedBox(width: 10),
+                    Expanded(child: _buildActionButton(Icons.verified_user, 'Cek Sertifikat')),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 4. Asset Composition
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(16)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('KOMPOSISI PORTOFOLIO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5)),
+                      Text('Total ${formatGram(totalWeight)} gr', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    height: 10,
+                    decoration: BoxDecoration(color: const Color(0xFF343537), borderRadius: BorderRadius.circular(99)),
+                    child: totalWeight <= 0
+                        ? const SizedBox.expand()
+                        : Row(
+                            children: [
+                              if (lmPct > 0)
+                                Expanded(flex: (lmPct * 10).round().clamp(1, 1000), child: Container(decoration: BoxDecoration(color: const Color(0xFFF2CA50), borderRadius: BorderRadius.circular(99)))),
+                              if (lmPct > 0 && (jwlPct > 0 || savPct > 0))
+                                const SizedBox(width: 2),
+                              if (jwlPct > 0)
+                                Expanded(flex: (jwlPct * 10).round().clamp(1, 1000), child: Container(decoration: BoxDecoration(color: const Color(0xFFB89065), borderRadius: BorderRadius.circular(99)))),
+                              if (jwlPct > 0 && savPct > 0)
+                                const SizedBox(width: 2),
+                              if (savPct > 0)
+                                Expanded(flex: (savPct * 10).round().clamp(1, 1000), child: Container(decoration: BoxDecoration(color: const Color(0xFF7D8774), borderRadius: BorderRadius.circular(99)))),
+                            ],
+                          ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _CompositionLegend(color: const Color(0xFFF2CA50), title: 'Logam Mulia ', percentage: '${lmPct.round()}%', textColor: const Color(0xFFF2CA50)),
+                      _CompositionLegend(color: const Color(0xFFB89065), title: 'Perhiasan ', percentage: '${jwlPct.round()}%', textColor: const Color(0xFFC9A47C)),
+                      _CompositionLegend(color: const Color(0xFF7D8774), title: 'Tabungan ', percentage: '${savPct.round()}%', textColor: const Color(0xFF98A58F)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // 5. Recent Assets List
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(children: const [
+                  Icon(Icons.history, color: Color(0xFFF2CA50), size: 18),
+                  SizedBox(width: 6),
+                  Text('ASET TERAKHIR DITAMBAHKAN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5)),
+                ]),
+                TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
+                  onPressed: () => setState(() => _currentIndex = 1),
+                  child: Row(children: const [
+                    Text('Lihat Semua', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF2CA50))),
+                    Icon(Icons.arrow_forward, size: 14, color: Color(0xFFF2CA50)),
+                  ]),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            if (assets.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(12)),
+                child: const Text(
+                  'Belum ada aset emas tercatat. Ketuk "Catat Aset Emas" untuk menambah.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF)),
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: assets.length > 5 ? 5 : assets.length,
+                itemBuilder: (context, index) {
+                  final item = assets[index];
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(12)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44, height: 44,
+                                decoration: BoxDecoration(color: const Color(0xFF292A2C), borderRadius: BorderRadius.circular(8)),
+                                child: Center(child: Icon(categoryIcon(item.category), color: categoryColor(item.category), size: 22)),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(item.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5)), overflow: TextOverflow.ellipsis),
+                                    const SizedBox(height: 2),
+                                    Text('${formatGram(item.weight)} gr • ${item.displayLocation}', style: const TextStyle(fontSize: 11, color: Color(0xFFD0C5AF)), overflow: TextOverflow.ellipsis),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('Rp ${_formatCurrency(item.purchasePrice.round())}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                      ],
+                    ),
+                  );
+                },
+              ),
           ],
         ),
       ),
@@ -483,13 +667,27 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildTab() {
     switch (_currentIndex) {
       case 1:
-        return const KoleksiPage();
+        return KoleksiPage(
+          assets: _portfolio?.assets ?? const <GoldAsset>[],
+          goldPricePerGram:
+              _portfolio?.goldPricePerGram ?? _marketPrice?.pricePerGram24k,
+          isLoading: _isLoading,
+          errorMessage: _errorMessage,
+          onRefresh: _loadDashboardData,
+          onUpdateAsset: _handleUpdateAsset,
+          onDeleteAsset: _handleDeleteAsset,
+        );
       case 2:
-        return const TransaksiPage();
+        return TransaksiPage(
+          summary: _transactionSummary,
+          isLoading: _isLoading,
+          errorMessage: _errorMessage,
+          onRefresh: _loadDashboardData,
+        );
       case 3:
-        return const HargaPasarPage();
+        return HargaPasarPage(initialMarketPrice: _marketPrice);
       default:
-        return const ProfilPage();
+        return ProfilPage(assets: _portfolio?.assets ?? const <GoldAsset>[]);
     }
   }
 

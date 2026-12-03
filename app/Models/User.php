@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens; // 1. Tambahkan import Sanctum
@@ -34,8 +35,16 @@ class User extends Authenticatable
     /**
      * Relasi ke tabel gold_assets (Portofolio Emas)
      */
-    public function goldAssets()
+    public function goldAssets(): HasMany
     {
         return $this->hasMany(GoldAsset::class);
+    }
+
+    /**
+     * Relasi ke tabel gold_transactions (Riwayat Transaksi Emas)
+     */
+    public function goldTransactions(): HasMany
+    {
+        return $this->hasMany(GoldTransaction::class);
     }
 }

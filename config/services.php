@@ -43,4 +43,14 @@ return [
         'timeout' => (int) env('WHATSAPP_TIMEOUT', 10),
     ],
 
+    'metalprice' => [
+        'endpoint' => env('METALPRICE_API_ENDPOINT', 'https://api.metalpriceapi.com/v1/latest'),
+        'key' => env('METALPRICE_API_KEY'),
+        'base' => env('METALPRICE_BASE_CURRENCY', 'USD'),
+        'currencies' => env('METALPRICE_CURRENCIES', 'XAU,IDR'),
+        'cache_ttl' => (int) env('METALPRICE_CACHE_TTL', 10800),
+        'connect_timeout' => (int) env('METALPRICE_CONNECT_TIMEOUT', 3),
+        'timeout' => (int) env('METALPRICE_TIMEOUT', 8),
+    ],
+
 ];

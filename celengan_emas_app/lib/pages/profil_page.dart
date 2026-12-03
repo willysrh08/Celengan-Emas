@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../models/gold_asset.dart';
 import '../services/api_service.dart';
 import '../services/welcome_page.dart';
 import 'common.dart';
 
 /// Tab "Profil / Akun": data akun dari server, ringkasan, menu, dan tombol Keluar.
 class ProfilPage extends StatefulWidget {
-  const ProfilPage({super.key, this.assets = kSampleAssets});
+  const ProfilPage({super.key, this.assets = const <GoldAsset>[]});
 
-  final List<Map<String, dynamic>> assets;
+  final List<GoldAsset> assets;
 
   @override
   State<ProfilPage> createState() => _ProfilPageState();
@@ -41,7 +42,7 @@ class _ProfilPageState extends State<ProfilPage> {
 
   @override
   Widget build(BuildContext context) {
-    final totalWeight = widget.assets.fold<double>(0, (s, a) => s + (a['weight'] as num));
+    final totalWeight = widget.assets.fold<double>(0, (s, a) => s + a.weight);
 
     return SafeArea(
       child: SingleChildScrollView(

@@ -1,12 +1,31 @@
 import 'package:flutter/material.dart';
 
+import '../models/gold_asset.dart';
+import '../services/api_service.dart';
+import '../services/gold_asset_repository.dart';
 import 'common.dart';
+import 'gold_asset_form_sheet.dart';
 
-/// Tab "Koleksi Emas": semua aset, bisa dicari, difilter, dan dibuka detailnya.
+/// Tab "Koleksi Emas": semua aset, bisa dicari, difilter, diubah, dan dihapus.
 class KoleksiPage extends StatefulWidget {
-  const KoleksiPage({super.key, this.assets = kSampleAssets});
+  const KoleksiPage({
+    super.key,
+    this.assets,
+    this.goldPricePerGram,
+    this.isLoading = false,
+    this.errorMessage,
+    this.onRefresh,
+    this.onUpdateAsset,
+    this.onDeleteAsset,
+  });
 
-  final List<Map<String, dynamic>> assets;
+  final List<GoldAsset>? assets;
+  final int? goldPricePerGram;
+  final bool isLoading;
+  final String? errorMessage;
+  final Future<void> Function()? onRefresh;
+  final Future<void> Function(GoldAsset asset)? onUpdateAsset;
+  final Future<void> Function(int assetId)? onDeleteAsset;
 
   @override
   State<KoleksiPage> createState() => _KoleksiPageState();
@@ -14,25 +33,164 @@ class KoleksiPage extends StatefulWidget {
 
 class _KoleksiPageState extends State<KoleksiPage> {
   static const _filters = ['Semua', 'Logam Mulia', 'Perhiasan', 'Tabungan'];
+  final GoldAssetRepository _repository = const GoldAssetRepository();
+
   String _filter = 'Semua';
   String _query = '';
+  List<GoldAsset> _localAssets = const <GoldAsset>[];
+  int _localPricePerGram = kGoldPricePerGram;
+  bool _localLoading = false;
+  String? _localError;
 
-  List<Map<String, dynamic>> get _visible => widget.assets.where((a) {
-        final okFilter = _filter == 'Semua' || a['category'] == _filter;
+  List<GoldAsset> get _sourceAssets => widget.assets ?? _localAssets;
+  int get _pricePerGram => widget.goldPricePerGram ?? _localPricePerGram;
+  bool get _loading => widget.assets != null ? widget.isLoading : _localLoading;
+  String? get _error => widget.assets != null ? widget.errorMessage : _localError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.assets == null) {
+      _fetchLocal();
+    }
+  }
+
+  Future<void> _fetchLocal() async {
+    setState(() {
+      _localLoading = true;
+      _localError = null;
+    });
+    try {
+      final portfolio = await _repository.fetchPortfolio();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _localAssets = portfolio.assets;
+        _localPricePerGram = portfolio.goldPricePerGram;
+        _localLoading = false;
+      });
+    } on ApiException catch (exception) {
+      if (mounted) {
+        setState(() {
+          _localError = exception.message;
+          _localLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _localError = 'Gagal memuat daftar koleksi emas.';
+          _localLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (widget.onRefresh != null) {
+      await widget.onRefresh!();
+      return;
+    }
+    await _fetchLocal();
+  }
+
+  List<GoldAsset> get _visible => _sourceAssets.where((a) {
+        final okFilter = _filter == 'Semua' || a.category == _filter;
         final okQuery = _query.isEmpty ||
-            (a['name'] as String).toLowerCase().contains(_query.toLowerCase());
+            a.name.toLowerCase().contains(_query.toLowerCase());
         return okFilter && okQuery;
       }).toList();
 
   int _count(String filter) => filter == 'Semua'
-      ? widget.assets.length
-      : widget.assets.where((a) => a['category'] == filter).length;
+      ? _sourceAssets.length
+      : _sourceAssets.where((a) => a.category == filter).length;
+
+  Future<void> _handleEdit(GoldAsset asset) async {
+    final updated = await showGoldAssetFormSheet(
+      context,
+      initialAsset: asset,
+      onSubmit: (edited) async {
+        if (widget.onUpdateAsset != null) {
+          await widget.onUpdateAsset!(edited);
+        } else {
+          await _repository.updateAsset(edited);
+          await _fetchLocal();
+        }
+      },
+    );
+    if (updated == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aset emas berhasil diperbarui.')),
+      );
+    }
+  }
+
+  Future<void> _handleDelete(GoldAsset asset) async {
+    if (asset.id == null) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: CeColors.card,
+        title: const Text(
+          'Hapus aset emas?',
+          style: TextStyle(fontSize: 16, color: CeColors.text),
+        ),
+        content: Text(
+          'Aset "${asset.name}" akan dihapus dan dicatat sebagai transaksi penjualan.',
+          style: const TextStyle(fontSize: 13, color: CeColors.textMuted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal', style: TextStyle(color: CeColors.textMuted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus', style: TextStyle(color: CeColors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+
+    try {
+      if (widget.onDeleteAsset != null) {
+        await widget.onDeleteAsset!(asset.id!);
+      } else {
+        await _repository.deleteAsset(asset.id!);
+        await _fetchLocal();
+      }
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Aset emas berhasil dihapus.')),
+      );
+    } on ApiException catch (exception) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(exception.message)),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal menghapus aset emas.')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final items = _visible;
-    final totalWeight = items.fold<double>(0, (s, a) => s + (a['weight'] as num));
-    final totalValue = totalWeight * kGoldPricePerGram;
+    final totalWeight = items.fold<double>(0, (s, a) => s + a.weight);
+    final totalValue = totalWeight * _pricePerGram;
 
     return SafeArea(
       child: Column(
@@ -80,25 +238,45 @@ class _KoleksiPageState extends State<KoleksiPage> {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: items.isEmpty
-                ? const Center(
-                    child: Text('Tidak ada emas yang cocok.', style: TextStyle(color: CeColors.textMuted, fontSize: 13)),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    itemCount: items.length,
-                    itemBuilder: (_, i) => _AssetCard(asset: items[i], onTap: () => _showDetail(items[i])),
-                  ),
+            child: _loading && _sourceAssets.isEmpty
+                ? const Center(child: CircularProgressIndicator(color: CeColors.gold))
+                : _error != null && _sourceAssets.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_error!, style: const TextStyle(color: CeColors.textMuted, fontSize: 13)),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: _refresh,
+                              child: const Text('Coba Lagi', style: TextStyle(color: CeColors.gold)),
+                            ),
+                          ],
+                        ),
+                      )
+                    : items.isEmpty
+                        ? const Center(
+                            child: Text('Tidak ada emas yang cocok.', style: TextStyle(color: CeColors.textMuted, fontSize: 13)),
+                          )
+                        : RefreshIndicator(
+                            color: CeColors.gold,
+                            onRefresh: _refresh,
+                            child: ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                              itemCount: items.length,
+                              itemBuilder: (_, i) => _AssetCard(asset: items[i], onTap: () => _showDetail(items[i])),
+                            ),
+                          ),
           ),
         ],
       ),
     );
   }
 
-  void _showDetail(Map<String, dynamic> a) {
-    final weight = a['weight'] as num;
-    final buy = a['purchase_price'] as num;
-    final now = weight * kGoldPricePerGram;
+  void _showDetail(GoldAsset a) {
+    final weight = a.weight;
+    final buy = a.purchasePrice;
+    final now = weight * _pricePerGram;
     final gain = now - buy;
 
     showModalBottomSheet(
@@ -115,17 +293,17 @@ class _KoleksiPageState extends State<KoleksiPage> {
               child: Container(width: 40, height: 4, decoration: BoxDecoration(color: CeColors.cardHigh, borderRadius: BorderRadius.circular(99))),
             ),
             const SizedBox(height: 16),
-            Text(a['name'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: CeColors.text)),
+            Text(a.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: CeColors.text)),
             const SizedBox(height: 6),
-            Text('${a['category']} • ${a['pieces']} keping', style: TextStyle(fontSize: 12, color: categoryColor(a['category']))),
+            Text('${a.category} • ${a.pieces} keping', style: TextStyle(fontSize: 12, color: categoryColor(a.category))),
             const SizedBox(height: 16),
             _DetailRow('Total Berat', '${formatGram(weight)} gram'),
             _DetailRow('Harga Beli', formatRupiah(buy)),
             _DetailRow('Estimasi Nilai Sekarang', formatRupiah(now)),
             _DetailRow('Keuntungan', '${gain >= 0 ? '+' : ''}${formatRupiah(gain)}', valueColor: gain >= 0 ? CeColors.green : CeColors.red),
-            _DetailRow('Tanggal Beli', a['purchase_date']),
-            _DetailRow('No. Seri', a['serial']),
-            _DetailRow('Lokasi Simpan', a['location']),
+            _DetailRow('Tanggal Beli', a.formattedPurchaseDate),
+            _DetailRow('No. Seri', a.displaySerial),
+            _DetailRow('Lokasi Simpan', a.displayLocation),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -133,7 +311,7 @@ class _KoleksiPageState extends State<KoleksiPage> {
                   child: OutlinedButton(
                     onPressed: () {
                       Navigator.pop(ctx);
-                      showSegeraHadir(context, 'Edit aset');
+                      _handleEdit(a);
                     },
                     style: OutlinedButton.styleFrom(
                       foregroundColor: CeColors.text,
@@ -149,7 +327,7 @@ class _KoleksiPageState extends State<KoleksiPage> {
                   child: ElevatedButton(
                     onPressed: () {
                       Navigator.pop(ctx);
-                      showSegeraHadir(context, 'Hapus aset');
+                      _handleDelete(a);
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0x33F87171),
@@ -173,12 +351,12 @@ class _KoleksiPageState extends State<KoleksiPage> {
 class _AssetCard extends StatelessWidget {
   const _AssetCard({required this.asset, required this.onTap});
 
-  final Map<String, dynamic> asset;
+  final GoldAsset asset;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final category = asset['category'] as String;
+    final category = asset.category;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -198,10 +376,10 @@ class _AssetCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(asset['name'], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.text)),
+                  Text(asset.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.text)),
                   const SizedBox(height: 2),
                   Text(
-                    '${asset['pieces']} keping • ${formatGram(asset['weight'])} gr • ${asset['purchase_date']}',
+                    '${asset.pieces} keping • ${formatGram(asset.weight)} gr • ${asset.formattedPurchaseDate}',
                     style: const TextStyle(fontSize: 11, color: CeColors.textMuted),
                   ),
                 ],
@@ -210,7 +388,7 @@ class _AssetCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(formatRupiah(asset['purchase_price']), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                Text(formatRupiah(asset.purchasePrice), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.gold)),
                 const SizedBox(height: 2),
                 Text(category, style: TextStyle(fontSize: 10, color: categoryColor(category))),
               ],

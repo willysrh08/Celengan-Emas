@@ -1,36 +1,79 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
+import '../models/gold_asset.dart';
+import '../models/gold_market_price.dart';
+import '../services/api_service.dart';
+import '../services/market_price_repository.dart';
 import 'common.dart';
 
 /// Tab "Harga Pasar": harga emas hari ini, grafik, harga per kadar, dan simulasi.
 class HargaPasarPage extends StatefulWidget {
-  const HargaPasarPage({super.key});
+  const HargaPasarPage({super.key, this.initialMarketPrice});
+
+  final GoldMarketPrice? initialMarketPrice;
 
   @override
   State<HargaPasarPage> createState() => _HargaPasarPageState();
 }
 
 class _HargaPasarPageState extends State<HargaPasarPage> {
-  static const _ranges = {'1M': 7, '1B': 30, '3B': 90, '6B': 180, '1T': 365};
+  static const _ranges = <String>['1M', '1B', '3B', '6B', '1T'];
+  final MarketPriceRepository _repository = const MarketPriceRepository();
+
   String _range = '1B';
   final _gramController = TextEditingController(text: '10');
   int _karat = 24;
 
-  static const int _buyback = kGoldPricePerGram - 50000;
-  static const double _changePercent = 0.8;
+  GoldMarketPrice? _marketPrice;
+  bool _isLoading = false;
+  String? _errorMessage;
 
-  /// Harga contoh: naik perlahan menuju harga hari ini dengan sedikit naik-turun.
-  List<double> _history(int days) {
-    return List.generate(days, (i) {
-      final t = i / (days - 1);
-      // Naik-turun kecil (sekitar 0,1%) di atas tren naik yang jelas.
-      final wave = math.sin(i * 0.9) * 900.0 + math.sin(i * 0.23) * 1400.0;
-      final drop = (0.0006 * days).clamp(0.008, 0.12);
-      final start = kGoldPricePerGram * (1 - drop);
-      return i == days - 1 ? kGoldPricePerGram.toDouble() : start + (kGoldPricePerGram - start) * t + wave;
+  @override
+  void initState() {
+    super.initState();
+    _marketPrice = widget.initialMarketPrice;
+    _loadMarketPrice(_range);
+  }
+
+  Future<void> _loadMarketPrice(String range) async {
+    setState(() {
+      _range = range;
+      _isLoading = true;
+      _errorMessage = null;
     });
+    try {
+      final result = await _repository.fetchMarketPrice(range: range);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _marketPrice = result;
+        _isLoading = false;
+      });
+    } on ApiException catch (exception) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = exception.message;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Gagal memuat data harga pasar emas.';
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  String _subtitleText() {
+    final raw = _marketPrice?.updatedAt;
+    if (raw == null || raw.isEmpty) {
+      return 'Harga pasar emas 24K terkini';
+    }
+    final datePart = raw.split('T').first;
+    return 'Diperbarui ${formatIndonesianDate(datePart)}';
   }
 
   @override
@@ -41,144 +84,201 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
 
   @override
   Widget build(BuildContext context) {
-    final points = _history(_ranges[_range]!);
+    final price24k = _marketPrice?.pricePerGram24k ?? kGoldPricePerGram;
+    final buyback = _marketPrice?.buybackPrice ?? (price24k - 50000);
+    final changePercent = _marketPrice?.changePercent ?? 0.0;
+    final points = _marketPrice?.history.map((e) => e.price).toList() ??
+        <double>[price24k.toDouble(), price24k.toDouble()];
+    final karatPrices = _marketPrice?.karatPrices ??
+        const <int>[24, 22, 18, 16]
+            .map(
+              (k) => GoldKaratPrice(
+                karat: k,
+                purityPercent: double.parse((k / 24 * 100).toStringAsFixed(1)),
+                pricePerGram: (price24k * k / 24).round(),
+              ),
+            )
+            .toList();
+
     final gram = double.tryParse(_gramController.text.replaceAll(',', '.')) ?? 0;
-    final simulasi = gram * kGoldPricePerGram * _karat / 24;
+    final simulasi = gram * price24k * _karat / 24;
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const CePageHeader(title: 'Harga Pasar', subtitle: 'Hari ini, 27 Nov 2026 • 10.30 WIB'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: CeColors.card, borderRadius: BorderRadius.circular(16)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Emas 24K per gram', style: TextStyle(fontSize: 12, color: CeColors.textMuted)),
-                    const SizedBox(height: 4),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(formatRupiah(kGoldPricePerGram), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: CeColors.text)),
-                        const SizedBox(width: 8),
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 5),
-                          child: Text('▲ $_changePercent%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.green)),
+      child: RefreshIndicator(
+        color: CeColors.gold,
+        onRefresh: () => _loadMarketPrice(_range),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CePageHeader(title: 'Harga Pasar', subtitle: _subtitleText()),
+              if (_errorMessage != null && _marketPrice == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(fontSize: 12, color: CeColors.red),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        for (final r in _ranges.keys)
-                          CeChip(label: r, selected: _range == r, onTap: () => setState(() => _range = r)),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(height: 150, width: double.infinity, child: CustomPaint(painter: _LineChartPainter(points))),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Expanded(child: _PriceBox('Harga Beli', kGoldPricePerGram, CeColors.gold)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _PriceBox('Harga Jual (Buyback)', _buyback, CeColors.text)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text('HARGA PER KADAR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: CeColors.text, letterSpacing: 0.5)),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                decoration: BoxDecoration(color: CeColors.cardDeep, borderRadius: BorderRadius.circular(12)),
-                child: Column(
-                  children: [
-                    for (final k in const [24, 22, 18, 16])
-                      ListTile(
-                        dense: true,
-                        leading: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: CeColors.cardHigh,
-                          child: Text('${k}K', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: CeColors.gold)),
-                        ),
-                        title: Text('Emas ${k}K', style: const TextStyle(fontSize: 12, color: CeColors.text)),
-                        subtitle: Text('Kadar ${(k / 24 * 100).toStringAsFixed(1).replaceAll('.', ',')}%', style: const TextStyle(fontSize: 10, color: CeColors.textMuted)),
-                        trailing: Text('${formatRupiah(kGoldPricePerGram * k / 24)}/g', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.gold)),
                       ),
-                  ],
+                      TextButton(
+                        onPressed: () => _loadMarketPrice(_range),
+                        child: const Text('Coba Lagi', style: TextStyle(color: CeColors.gold)),
+                      ),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: CeColors.card, borderRadius: BorderRadius.circular(16)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Emas 24K per gram', style: TextStyle(fontSize: 12, color: CeColors.textMuted)),
+                          if (_isLoading)
+                            const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: CeColors.gold),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(formatRupiah(price24k), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: CeColors.text)),
+                          const SizedBox(width: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 5),
+                            child: Text(
+                              '${changePercent >= 0 ? '▲' : '▼'} ${changePercent.abs().toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: changePercent >= 0 ? CeColors.green : CeColors.red,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          for (final r in _ranges)
+                            CeChip(label: r, selected: _range == r, onTap: () => _loadMarketPrice(r)),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(height: 150, width: double.infinity, child: CustomPaint(painter: _LineChartPainter(points))),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: CeColors.card, borderRadius: BorderRadius.circular(16)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
                   children: [
-                    const Text('Simulasi Nilai Emas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: CeColors.text)),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _gramController,
-                            onChanged: (_) => setState(() {}),
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            style: const TextStyle(fontSize: 13, color: CeColors.text),
-                            decoration: InputDecoration(
-                              labelText: 'Berat (gram)',
-                              labelStyle: const TextStyle(fontSize: 12, color: CeColors.textMuted),
-                              filled: true,
-                              fillColor: CeColors.cardDeep,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(color: CeColors.cardDeep, borderRadius: BorderRadius.circular(10)),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<int>(
-                              value: _karat,
-                              dropdownColor: CeColors.card,
-                              style: const TextStyle(fontSize: 13, color: CeColors.text, fontFamily: 'PlusJakartaSans'),
-                              items: const [24, 22, 18, 16].map((k) => DropdownMenuItem(value: k, child: Text('${k}K'))).toList(),
-                              onChanged: (v) => setState(() => _karat = v ?? 24),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    const Text('Estimasi Nilai', style: TextStyle(fontSize: 11, color: CeColors.textMuted)),
-                    const SizedBox(height: 2),
-                    Text(formatRupiah(simulasi), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                    Expanded(child: _PriceBox('Harga Beli', price24k, CeColors.gold)),
+                    const SizedBox(width: 10),
+                    Expanded(child: _PriceBox('Harga Jual (Buyback)', buyback, CeColors.text)),
                   ],
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 20),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Text('HARGA PER KADAR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: CeColors.text, letterSpacing: 0.5)),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  decoration: BoxDecoration(color: CeColors.cardDeep, borderRadius: BorderRadius.circular(12)),
+                  child: Column(
+                    children: [
+                      for (final item in karatPrices)
+                        ListTile(
+                          dense: true,
+                          leading: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: CeColors.cardHigh,
+                            child: Text('${item.karat}K', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                          ),
+                          title: Text('Emas ${item.karat}K', style: const TextStyle(fontSize: 12, color: CeColors.text)),
+                          subtitle: Text('Kadar ${item.purityPercent.toStringAsFixed(1).replaceAll('.', ',')}%', style: const TextStyle(fontSize: 10, color: CeColors.textMuted)),
+                          trailing: Text('${formatRupiah(item.pricePerGram)}/g', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: CeColors.card, borderRadius: BorderRadius.circular(16)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Simulasi Nilai Emas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: CeColors.text)),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _gramController,
+                              onChanged: (_) => setState(() {}),
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              style: const TextStyle(fontSize: 13, color: CeColors.text),
+                              decoration: InputDecoration(
+                                labelText: 'Berat (gram)',
+                                labelStyle: const TextStyle(fontSize: 12, color: CeColors.textMuted),
+                                filled: true,
+                                fillColor: CeColors.cardDeep,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(color: CeColors.cardDeep, borderRadius: BorderRadius.circular(10)),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<int>(
+                                value: _karat,
+                                dropdownColor: CeColors.card,
+                                style: const TextStyle(fontSize: 13, color: CeColors.text, fontFamily: 'PlusJakartaSans'),
+                                items: const [24, 22, 18, 16].map((k) => DropdownMenuItem(value: k, child: Text('${k}K'))).toList(),
+                                onChanged: (v) => setState(() => _karat = v ?? 24),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      const Text('Estimasi Nilai', style: TextStyle(fontSize: 11, color: CeColors.textMuted)),
+                      const SizedBox(height: 2),
+                      Text(formatRupiah(simulasi), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

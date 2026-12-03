@@ -197,21 +197,128 @@ class ApiService {
     await clearToken();
   }
 
-  // Fungsi Mengambil Data Portofolio Emas (Sesuai Halaman Home)
-  static Future<Map<String, dynamic>> getGoldAssets(String token) async {
-    final response = await http.get(
-      Uri.parse('$baseUrl/gold-assets'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-      },
+  /// Melakukan GET request ke endpoint JSON (dengan Bearer token opsional).
+  static Future<Map<String, dynamic>> getJson(
+    String path, {
+    bool requiresAuth = true,
+    Map<String, String>? queryParameters,
+  }) async {
+    return _sendRequest(
+      method: 'GET',
+      path: path,
+      requiresAuth: requiresAuth,
+      queryParameters: queryParameters,
     );
+  }
 
-    if (response.statusCode == 200) {
-      return json.decode(response.body);
-    } else {
-      throw Exception('Gagal memuat data portofolio emas');
+  /// Melakukan POST JSON request ke endpoint terautentikasi.
+  static Future<Map<String, dynamic>> postJson(
+    String path,
+    Map<String, dynamic> body, {
+    bool requiresAuth = true,
+  }) async {
+    return _sendRequest(
+      method: 'POST',
+      path: path,
+      requiresAuth: requiresAuth,
+      jsonBody: body,
+    );
+  }
+
+  /// Melakukan PUT JSON request ke endpoint terautentikasi.
+  static Future<Map<String, dynamic>> putJson(
+    String path,
+    Map<String, dynamic> body, {
+    bool requiresAuth = true,
+  }) async {
+    return _sendRequest(
+      method: 'PUT',
+      path: path,
+      requiresAuth: requiresAuth,
+      jsonBody: body,
+    );
+  }
+
+  /// Melakukan DELETE request ke endpoint terautentikasi.
+  static Future<Map<String, dynamic>> deleteJson(
+    String path, {
+    bool requiresAuth = true,
+  }) async {
+    return _sendRequest(
+      method: 'DELETE',
+      path: path,
+      requiresAuth: requiresAuth,
+    );
+  }
+
+  static Future<Map<String, dynamic>> _sendRequest({
+    required String method,
+    required String path,
+    required bool requiresAuth,
+    Map<String, String>? queryParameters,
+    Map<String, dynamic>? jsonBody,
+  }) async {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      if (jsonBody != null) 'Content-Type': 'application/json',
+    };
+
+    if (requiresAuth) {
+      final token = await readToken();
+      if (token == null || token.isEmpty) {
+        throw const ApiException('Kamu belum login.');
+      }
+      headers['Authorization'] = 'Bearer $token';
     }
+
+    final baseUri = Uri.parse('$baseUrl$path');
+    final uri = (queryParameters != null && queryParameters.isNotEmpty)
+        ? baseUri.replace(queryParameters: queryParameters)
+        : baseUri;
+
+    final http.Response response;
+    try {
+      switch (method) {
+        case 'GET':
+          response = await http.get(uri, headers: headers).timeout(_timeout);
+          break;
+        case 'POST':
+          response = await http
+              .post(
+                uri,
+                headers: headers,
+                body: jsonBody != null ? jsonEncode(jsonBody) : null,
+              )
+              .timeout(_timeout);
+          break;
+        case 'PUT':
+          response = await http
+              .put(
+                uri,
+                headers: headers,
+                body: jsonBody != null ? jsonEncode(jsonBody) : null,
+              )
+              .timeout(_timeout);
+          break;
+        case 'DELETE':
+          response =
+              await http.delete(uri, headers: headers).timeout(_timeout);
+          break;
+        default:
+          throw ApiException('Metode HTTP tidak didukung: $method');
+      }
+    } on TimeoutException {
+      throw const ApiException(
+        'Waktu koneksi ke server habis. Silakan coba lagi.',
+      );
+    } catch (error) {
+      debugPrint('ApiService.$method($path) error: $error');
+      throw const ApiException(
+        'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
+      );
+    }
+
+    return _decodeAndValidateResponse(response);
   }
 
   static Future<Map<String, dynamic>> _post(
@@ -241,6 +348,12 @@ class ApiService {
       );
     }
 
+    return _decodeAndValidateResponse(response);
+  }
+
+  static Map<String, dynamic> _decodeAndValidateResponse(
+    http.Response response,
+  ) {
     final dynamic decoded;
     try {
       decoded = jsonDecode(response.body);

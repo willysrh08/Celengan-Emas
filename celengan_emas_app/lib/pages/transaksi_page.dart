@@ -1,12 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../models/gold_transaction.dart';
+import '../services/api_service.dart';
+import '../services/transaction_repository.dart';
 import 'common.dart';
 
 /// Tab "Transaksi": riwayat pembelian dan penjualan emas.
 class TransaksiPage extends StatefulWidget {
-  const TransaksiPage({super.key, this.transactions = kSampleTransactions});
+  const TransaksiPage({
+    super.key,
+    this.summary,
+    this.isLoading = false,
+    this.errorMessage,
+    this.onRefresh,
+  });
 
-  final List<Map<String, dynamic>> transactions;
+  final GoldTransactionSummary? summary;
+  final bool isLoading;
+  final String? errorMessage;
+  final Future<void> Function()? onRefresh;
 
   @override
   State<TransaksiPage> createState() => _TransaksiPageState();
@@ -14,14 +26,72 @@ class TransaksiPage extends StatefulWidget {
 
 class _TransaksiPageState extends State<TransaksiPage> {
   static const _tabs = ['Semua', 'Pembelian', 'Penjualan'];
+  final TransactionRepository _repository = const TransactionRepository();
+
   String _tab = 'Semua';
+  GoldTransactionSummary? _localSummary;
+  bool _localLoading = false;
+  String? _localError;
+
+  GoldTransactionSummary? get _activeSummary => widget.summary ?? _localSummary;
+  bool get _loading => widget.summary != null ? widget.isLoading : _localLoading;
+  String? get _error => widget.summary != null ? widget.errorMessage : _localError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.summary == null) {
+      _fetchLocal();
+    }
+  }
+
+  Future<void> _fetchLocal() async {
+    setState(() {
+      _localLoading = true;
+      _localError = null;
+    });
+    try {
+      final result = await _repository.fetchTransactions();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _localSummary = result;
+        _localLoading = false;
+      });
+    } on ApiException catch (exception) {
+      if (mounted) {
+        setState(() {
+          _localError = exception.message;
+          _localLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _localError = 'Gagal memuat riwayat transaksi.';
+          _localLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _refresh() async {
+    if (widget.onRefresh != null) {
+      await widget.onRefresh!();
+      return;
+    }
+    await _fetchLocal();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final items = widget.transactions.where((t) => _tab == 'Semua' || t['type'] == _tab).toList();
-    num sum(String type) => widget.transactions
-        .where((t) => t['type'] == type)
-        .fold<num>(0, (s, t) => s + (t['amount'] as num));
+    final allTransactions = _activeSummary?.transactions ?? const <GoldTransaction>[];
+    final items = allTransactions
+        .where((t) => _tab == 'Semua' || t.type == _tab)
+        .toList();
+    final totalPurchase = _activeSummary?.totalPurchase ?? 0;
+    final totalSale = _activeSummary?.totalSale ?? 0;
 
     return SafeArea(
       child: Column(
@@ -39,9 +109,9 @@ class _TransaksiPageState extends State<TransaksiPage> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Expanded(child: _SummaryCard('Total Pembelian', sum('Pembelian'), Icons.south_west, CeColors.green)),
+                Expanded(child: _SummaryCard('Total Pembelian', totalPurchase, Icons.south_west, CeColors.green)),
                 const SizedBox(width: 10),
-                Expanded(child: _SummaryCard('Total Penjualan', sum('Penjualan'), Icons.north_east, CeColors.red)),
+                Expanded(child: _SummaryCard('Total Penjualan', totalSale, Icons.north_east, CeColors.red)),
               ],
             ),
           ),
@@ -59,13 +129,33 @@ class _TransaksiPageState extends State<TransaksiPage> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: items.isEmpty
-                ? const Center(child: Text('Belum ada transaksi.', style: TextStyle(color: CeColors.textMuted, fontSize: 13)))
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    itemCount: items.length,
-                    itemBuilder: (_, i) => _TransactionTile(items[i]),
-                  ),
+            child: _loading && _activeSummary == null
+                ? const Center(child: CircularProgressIndicator(color: CeColors.gold))
+                : _error != null && _activeSummary == null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_error!, style: const TextStyle(color: CeColors.textMuted, fontSize: 13)),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: _refresh,
+                              child: const Text('Coba Lagi', style: TextStyle(color: CeColors.gold)),
+                            ),
+                          ],
+                        ),
+                      )
+                    : items.isEmpty
+                        ? const Center(child: Text('Belum ada transaksi.', style: TextStyle(color: CeColors.textMuted, fontSize: 13)))
+                        : RefreshIndicator(
+                            color: CeColors.gold,
+                            onRefresh: _refresh,
+                            child: ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                              itemCount: items.length,
+                              itemBuilder: (_, i) => _TransactionTile(items[i]),
+                            ),
+                          ),
           ),
         ],
       ),
@@ -110,11 +200,11 @@ class _SummaryCard extends StatelessWidget {
 class _TransactionTile extends StatelessWidget {
   const _TransactionTile(this.t);
 
-  final Map<String, dynamic> t;
+  final GoldTransaction t;
 
   @override
   Widget build(BuildContext context) {
-    final isBuy = t['type'] == 'Pembelian';
+    final isBuy = t.isPurchase;
     final color = isBuy ? CeColors.green : CeColors.red;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -136,9 +226,9 @@ class _TransactionTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t['title'], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.text)),
+                Text(t.title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.text)),
                 const SizedBox(height: 2),
-                Text('${t['type']} • ${t['date']}', style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
+                Text('${t.type} • ${t.formattedDate}', style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
               ],
             ),
           ),
@@ -146,11 +236,11 @@ class _TransactionTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${isBuy ? '+' : '-'}${formatGram(t['weight'])} gr',
+                '${isBuy ? '+' : '-'}${formatGram(t.weight)} gr',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color),
               ),
               const SizedBox(height: 2),
-              Text(formatRupiah(t['amount']), style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
+              Text(formatRupiah(t.amount), style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
             ],
           ),
         ],
