@@ -9,6 +9,8 @@ import 'common.dart';
 Future<bool?> showGoldAssetFormSheet(
   BuildContext context, {
   GoldAsset? initialAsset,
+  double? initialWeight,
+  double? initialPurchasePrice,
   required Future<void> Function(GoldAsset asset) onSubmit,
 }) {
   return showModalBottomSheet<bool>(
@@ -20,6 +22,8 @@ Future<bool?> showGoldAssetFormSheet(
     ),
     builder: (ctx) => _GoldAssetFormSheet(
       initialAsset: initialAsset,
+      initialWeight: initialWeight,
+      initialPurchasePrice: initialPurchasePrice,
       onSubmit: onSubmit,
     ),
   );
@@ -28,10 +32,14 @@ Future<bool?> showGoldAssetFormSheet(
 class _GoldAssetFormSheet extends StatefulWidget {
   const _GoldAssetFormSheet({
     this.initialAsset,
+    this.initialWeight,
+    this.initialPurchasePrice,
     required this.onSubmit,
   });
 
   final GoldAsset? initialAsset;
+  final double? initialWeight;
+  final double? initialPurchasePrice;
   final Future<void> Function(GoldAsset asset) onSubmit;
 
   @override
@@ -67,13 +75,19 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
 
     _nameController = TextEditingController(text: asset?.name ?? '');
     _weightController = TextEditingController(
-      text: asset != null ? asset.weight.toString() : '',
+      text: asset != null
+          ? asset.weight.toString()
+          : (widget.initialWeight != null ? widget.initialWeight.toString() : ''),
     );
     _piecesController = TextEditingController(
       text: asset != null ? asset.pieces.toString() : '1',
     );
     _priceController = TextEditingController(
-      text: asset != null ? asset.purchasePrice.round().toString() : '',
+      text: asset != null
+          ? asset.purchasePrice.round().toString()
+          : (widget.initialPurchasePrice != null
+              ? widget.initialPurchasePrice!.round().toString()
+              : ''),
     );
     _dateController = TextEditingController(
       text: asset?.purchaseDate ?? today,

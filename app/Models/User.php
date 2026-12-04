@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens; // 1. Tambahkan import Sanctum
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'phone', 'avatar_url', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -46,5 +47,21 @@ class User extends Authenticatable
     public function goldTransactions(): HasMany
     {
         return $this->hasMany(GoldTransaction::class);
+    }
+
+    /**
+     * Resolve the public URL for the user's avatar if set.
+     */
+    public function avatarPublicUrl(): ?string
+    {
+        if (! is_string($this->avatar_url) || trim($this->avatar_url) === '') {
+            return null;
+        }
+
+        if (str_starts_with($this->avatar_url, 'http://') || str_starts_with($this->avatar_url, 'https://')) {
+            return $this->avatar_url;
+        }
+
+        return Storage::disk('public')->url($this->avatar_url);
     }
 }

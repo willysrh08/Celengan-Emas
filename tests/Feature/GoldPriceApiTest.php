@@ -165,4 +165,36 @@ class GoldPriceApiTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.price_per_gram_24k', 1320000);
     }
+
+    public function test_index_skips_external_sync_and_falls_back_to_database_when_sync_lock_is_held(): void
+    {
+        Cache::flush();
+        config()->set('services.metalprice.key', 'test-metal-key');
+        config()->set('services.metalprice.endpoint', 'https://api.metalpriceapi.com/v1/latest');
+
+        GoldPrice::factory()->create([
+            'price_date' => now()->toDateString(),
+            'price_24k' => 1335000,
+            'buyback_price' => 1285000,
+            'change_percent' => 0.5,
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $lock = Cache::lock(GoldPriceService::SYNC_LOCK_KEY, 15);
+        $this->assertTrue($lock->get());
+
+        try {
+            $response = $this->getJson('/api/gold-prices?range=1B');
+
+            $response->assertOk()
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('data.price_per_gram_24k', 1335000);
+
+            Http::assertNothingSent();
+        } finally {
+            $lock->release();
+        }
+    }
 }

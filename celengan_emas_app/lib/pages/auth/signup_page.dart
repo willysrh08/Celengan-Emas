@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:celengan_emas_app/main.dart'; // Diperlukan untuk navigasi kembali ke HomeScreen
-import 'api_service.dart';
+import '../../services/api_service.dart';
 import 'login.dart';
 import 'welcome_page.dart' as welcome;
 
@@ -263,7 +263,8 @@ class _SignUpPageState extends State<SignUpPage> {
 
     setState(() => _isLoading = true);
     try {
-      final email = _emailController.text.trim();
+      final email = _emailController.text.trim().toLowerCase();
+      final phone = ApiService.normalizePhone(_phoneController.text);
       final target = _otpTarget ?? _otpDestination;
       final type = _selectedOtpMethod == 'WhatsApp' ? 'wa' : 'email';
       final otp = _otpControllers.map((controller) => controller.text).join();
@@ -281,17 +282,21 @@ class _SignUpPageState extends State<SignUpPage> {
 
       final password = ApiService.passwordFromPin(
         _pinControllers.map((controller) => controller.text).join(),
-        email,
       );
 
       await ApiService.register(
         name: _nameController.text.trim(),
         email: email,
+        phone: phone,
         password: password,
       );
       // Endpoint register belum mengembalikan token, jadi login otomatis
       // dilakukan untuk mendapatkan token Sanctum.
-      await ApiService.login(email: email, password: password);
+      await ApiService.login(
+        email: type == 'email' ? email : null,
+        phone: type == 'wa' ? phone : null,
+        password: password,
+      );
 
       if (!mounted) {
         return;
@@ -360,7 +365,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     width: 70,
                     height: 70,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF2CA50).withOpacity(0.2),
+                      color: const Color(0xFFF2CA50).withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -560,8 +565,8 @@ class _SignUpPageState extends State<SignUpPage> {
                     child: OutlinedButton.icon(
                       onPressed: (_isLoading || _isSendingOtp || _resendSeconds > 0) ? null : _handleSendOtp,
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF2CA50).withOpacity(0.1),
-                        side: BorderSide(color: const Color(0xFFF2CA50).withOpacity(0.4)),
+                        backgroundColor: const Color(0xFFF2CA50).withValues(alpha: 0.1),
+                        side: BorderSide(color: const Color(0xFFF2CA50).withValues(alpha: 0.4)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       icon: _isSendingOtp

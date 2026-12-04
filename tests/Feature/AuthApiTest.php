@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Mail\OtpCodeMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -15,8 +17,51 @@ class AuthApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function verifyEmailOtp(string $email): void
+    {
+        Mail::fake();
+
+        $this->postJson('/api/send-otp', [
+            'target' => $email,
+            'type' => 'email',
+        ])->assertOk();
+
+        $sentCode = null;
+        Mail::assertSent(OtpCodeMail::class, function (OtpCodeMail $mail) use (&$sentCode): bool {
+            $sentCode = $mail->code;
+
+            return true;
+        });
+
+        $this->assertIsString($sentCode);
+
+        $this->postJson('/api/verify-otp', [
+            'target' => $email,
+            'type' => 'email',
+            'code' => $sentCode,
+        ])->assertOk();
+    }
+
+    public function test_register_requires_otp_verification(): void
+    {
+        $response = $this->postJson('/api/register', [
+            'name' => 'Aqwila Pratama',
+            'email' => 'aqwila@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors('otp');
+
+        $this->assertSame(0, User::count());
+    }
+
     public function test_register_creates_user_with_hashed_password_and_returns_201(): void
     {
+        $this->verifyEmailOtp('aqwila@example.com');
+
         $response = $this->postJson('/api/register', [
             'name' => 'Aqwila Pratama',
             'email' => 'aqwila@example.com',
@@ -34,7 +79,58 @@ class AuthApiTest extends TestCase
 
         $this->assertModelExists($user);
         $this->assertSame(true, Hash::check('password123', $user->password));
-        $this->assertNull($user->email_verified_at);
+        $this->assertNotNull($user->email_verified_at);
+    }
+
+    public function test_register_with_whatsapp_otp_stores_phone_and_allows_phone_login(): void
+    {
+        config()->set('services.whatsapp.endpoint', 'https://wa.example.test/send');
+        config()->set('services.whatsapp.token', 'test-token');
+
+        $sentCode = null;
+        Http::fake([
+            'wa.example.test/*' => function (Request $request) use (&$sentCode) {
+                preg_match('/\b(\d{6})\b/', (string) $request['message'], $matches);
+                $sentCode = $matches[1] ?? null;
+
+                return Http::response(['status' => true]);
+            },
+        ]);
+
+        $this->postJson('/api/send-otp', [
+            'target' => '081234567890',
+            'type' => 'wa',
+        ])->assertOk();
+
+        $this->assertIsString($sentCode);
+
+        $this->postJson('/api/verify-otp', [
+            'target' => '081234567890',
+            'type' => 'wa',
+            'code' => $sentCode,
+        ])->assertOk();
+
+        $registerResponse = $this->postJson('/api/register', [
+            'name' => 'Aqwila WA',
+            'email' => 'Aqwila.WA@Example.com',
+            'phone' => '081234567890',
+            'password' => 'CelenganEmas-1234',
+            'password_confirmation' => 'CelenganEmas-1234',
+        ]);
+
+        $registerResponse->assertCreated()
+            ->assertJsonPath('data.user.email', 'aqwila.wa@example.com')
+            ->assertJsonPath('data.user.phone', '6281234567890');
+
+        $loginResponse = $this->postJson('/api/login', [
+            'phone' => '081234567890',
+            'password' => 'CelenganEmas-1234',
+        ]);
+
+        $loginResponse->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.user.phone', '6281234567890')
+            ->assertJsonPath('data.token_type', 'Bearer');
     }
 
     public function test_register_marks_email_verified_after_email_otp_verification(): void

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -24,6 +25,13 @@ class AuthResult {
   final String message;
 }
 
+class ForgotPinVerifyResult {
+  const ForgotPinVerifyResult({required this.message, required this.resetToken});
+
+  final String message;
+  final String resetToken;
+}
+
 
 class ApiException implements Exception {
   const ApiException(this.message);
@@ -38,19 +46,18 @@ class ApiService {
   ApiService._();
 
 
-  static const String baseUrl = 'http://localhost:8000/api';
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:8000/api',
+  );
   static const String tokenKey = 'sanctum_token';
   static const Duration _timeout = Duration(seconds: 15);
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   
   /// deterministik yang memenuhi syarat minimal 8 karakter dan `confirmed`.
-  static String passwordFromPin(String pin, String email) {
-    return 'CE-$pin-${email.trim().toLowerCase()}';
-  }
-
-  static String emailFromPhone(String phone) {
-    return 'wa${normalizePhone(phone)}@celengan.local';
+  static String passwordFromPin(String pin) {
+    return 'CelenganEmas-$pin';
   }
 
   static String normalizePhone(String phone) {
@@ -68,13 +75,18 @@ class ApiService {
   }
 
   static Future<AuthResult> login({
-    required String email,
+    String? email,
+    String? phone,
     required String password,
   }) async {
-    final payload = await _post('/login', <String, String>{
-      'email': email,
-      'password': password,
-    });
+    final body = <String, String>{'password': password};
+    if (phone != null && phone.trim().isNotEmpty) {
+      body['phone'] = normalizePhone(phone);
+    } else if (email != null && email.trim().isNotEmpty) {
+      body['email'] = email.trim().toLowerCase();
+    }
+
+    final payload = await _post('/login', body);
 
     final data = payload['data'];
     final token = data is Map ? data['token'] : payload['token'];
@@ -94,14 +106,19 @@ class ApiService {
   static Future<void> register({
     required String name,
     required String email,
+    String? phone,
     required String password,
   }) async {
-    await _post('/register', <String, String>{
+    final body = <String, String>{
       'name': name,
-      'email': email,
+      'email': email.trim().toLowerCase(),
       'password': password,
       'password_confirmation': password,
-    });
+    };
+    if (phone != null && phone.trim().isNotEmpty) {
+      body['phone'] = normalizePhone(phone);
+    }
+    await _post('/register', body);
   }
 
   static Future<OtpSendResult> sendOtp({
@@ -145,6 +162,75 @@ class ApiService {
         : 'Kode OTP berhasil diverifikasi.';
   }
 
+  static Future<OtpSendResult> sendForgotPinOtp({
+    required String target,
+    required String type,
+  }) async {
+    final payload = await _post('/forgot-pin/send-otp', <String, String>{
+      'target': target,
+      'type': type,
+    });
+    final data = payload['data'];
+    final expiresIn = data is Map && data['expires_in_seconds'] is int
+        ? data['expires_in_seconds'] as int
+        : 300;
+    final cooldown = data is Map && data['resend_cooldown_seconds'] is int
+        ? data['resend_cooldown_seconds'] as int
+        : 60;
+    final message = payload['message'] is String
+        ? payload['message'] as String
+        : 'Kode OTP dikirim ke $target.';
+
+    return OtpSendResult(
+      message: message,
+      expiresInSeconds: expiresIn,
+      resendCooldownSeconds: cooldown,
+    );
+  }
+
+  static Future<ForgotPinVerifyResult> verifyForgotPinOtp({
+    required String target,
+    required String type,
+    required String code,
+  }) async {
+    final payload = await _post('/forgot-pin/verify-otp', <String, String>{
+      'target': target,
+      'type': type,
+      'code': code,
+    });
+    final data = payload['data'];
+    final resetToken = data is Map ? data['reset_token'] : null;
+    if (resetToken is! String || resetToken.isEmpty) {
+      throw const ApiException('Token reset PIN tidak ditemukan dari server.');
+    }
+
+    return ForgotPinVerifyResult(
+      message: payload['message'] is String
+          ? payload['message'] as String
+          : 'Kode OTP berhasil diverifikasi.',
+      resetToken: resetToken,
+    );
+  }
+
+  static Future<String> resetForgotPin({
+    required String target,
+    required String type,
+    required String resetToken,
+    required String pin,
+    required String pinConfirmation,
+  }) async {
+    final payload = await _post('/forgot-pin/reset', <String, String>{
+      'target': target,
+      'type': type,
+      'reset_token': resetToken,
+      'pin': pin,
+      'pin_confirmation': pinConfirmation,
+    });
+    return payload['message'] is String
+        ? payload['message'] as String
+        : 'PIN berhasil diperbarui.';
+  }
+
   static Future<void> saveToken(String token) async {
     await _storage.write(key: tokenKey, value: token);
   }
@@ -158,26 +244,73 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> getUser() async {
+    final decoded = await getJson('/user');
+    return _extractUser(decoded);
+  }
+
+  static Map<String, dynamic> _extractUser(Map<String, dynamic> decoded) {
+    final data = decoded['data'] is Map ? decoded['data'] : decoded;
+    final user = data is Map && data['user'] is Map ? data['user'] : data;
+    if (user is! Map) {
+      throw const ApiException('Format data pengguna tidak dikenali.');
+    }
+    return Map<String, dynamic>.from(user);
+  }
+
+  /// Memperbarui nama dan nomor telepon/WhatsApp pengguna (POST /api/user/profile).
+  static Future<Map<String, dynamic>> updateProfile({
+    required String name,
+    String? phone,
+  }) async {
+    final normalizedPhone =
+        phone != null && phone.trim().isNotEmpty ? normalizePhone(phone) : null;
+    final payload = await postJson('/user/profile', <String, dynamic>{
+      'name': name.trim(),
+      'phone': normalizedPhone,
+    });
+    return _extractUser(payload);
+  }
+
+  /// Mengunggah foto profil baru (POST /api/user/avatar) via multipart/form-data.
+  static Future<Map<String, dynamic>> uploadAvatar(File imageFile) async {
     final token = await readToken();
-    if (token == null) {
+    if (token == null || token.isEmpty) {
       throw const ApiException('Kamu belum login.');
     }
+
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/user/avatar'),
+    )
+      ..headers['Accept'] = 'application/json'
+      ..headers['Authorization'] = 'Bearer $token'
+      ..files.add(
+        await http.MultipartFile.fromPath('avatar', imageFile.path),
+      );
+
     final http.Response response;
     try {
-      response = await http.get(
-        Uri.parse('$baseUrl/user'),
-        headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'},
-      ).timeout(_timeout);
-    } catch (_) {
-      throw const ApiException('Tidak dapat terhubung ke server.');
+      final streamed = await request.send().timeout(_timeout);
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw const ApiException(
+        'Waktu koneksi ke server habis. Silakan coba lagi.',
+      );
+    } catch (error) {
+      debugPrint('ApiService.uploadAvatar error: $error');
+      throw const ApiException(
+        'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
+      );
     }
-    if (response.statusCode != 200) {
-      throw const ApiException('Sesi login berakhir. Silakan masuk lagi.');
-    }
-    final decoded = json.decode(response.body);
-    final data = decoded is Map && decoded['data'] is Map ? decoded['data'] : decoded;
-    final user = data is Map && data['user'] is Map ? data['user'] : data;
-    return Map<String, dynamic>.from(user as Map);
+
+    final decoded = _decodeAndValidateResponse(response);
+    return _extractUser(decoded);
+  }
+
+  /// Menghapus foto profil pengguna (DELETE /api/user/avatar).
+  static Future<Map<String, dynamic>> deleteAvatar() async {
+    final decoded = await deleteJson('/user/avatar');
+    return _extractUser(decoded);
   }
 
   /// Keluar dari akun (POST /api/logout) lalu hapus token yang tersimpan.
@@ -195,6 +328,17 @@ class ApiService {
       }
     }
     await clearToken();
+  }
+
+  /// Menghapus akun beserta seluruh data pengguna secara permanen (POST /api/user/delete).
+  static Future<String> deleteAccount({required String pin}) async {
+    final payload = await postJson('/user/delete', <String, dynamic>{
+      'pin': pin,
+    });
+    await clearToken();
+    return payload['message'] is String
+        ? payload['message'] as String
+        : 'Akun dan seluruh data berhasil dihapus.';
   }
 
   /// Melakukan GET request ke endpoint JSON (dengan Bearer token opsional).

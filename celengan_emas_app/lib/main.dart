@@ -5,6 +5,7 @@ import 'models/gold_market_price.dart';
 import 'models/gold_transaction.dart';
 import 'pages/common.dart';
 import 'pages/gold_asset_form_sheet.dart';
+import 'pages/gold_calculator_sheet.dart';
 import 'pages/harga_pasar_page.dart';
 import 'pages/koleksi_page.dart';
 import 'pages/profil_page.dart';
@@ -13,7 +14,7 @@ import 'services/api_service.dart';
 import 'services/gold_asset_repository.dart';
 import 'services/market_price_repository.dart';
 import 'services/transaction_repository.dart';
-import 'services/welcome_page.dart' as services_welcome;
+import 'pages/auth/welcome_page.dart' as services_welcome;
 
 void main() => runApp(const CelenganEmasApp());
 
@@ -183,9 +184,14 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> _handleCreateAsset() async {
+  Future<void> _handleCreateAsset({
+    double? initialWeight,
+    double? initialPurchasePrice,
+  }) async {
     final created = await showGoldAssetFormSheet(
       context,
+      initialWeight: initialWeight,
+      initialPurchasePrice: initialPurchasePrice,
       onSubmit: (asset) => _assetRepository.createAsset(asset),
     );
     if (created == true && mounted) {
@@ -195,6 +201,25 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Aset emas berhasil dicatat.')),
+      );
+    }
+  }
+
+  Future<void> _handleOpenCalculator() async {
+    final buyPrice = _portfolio?.goldPricePerGram ??
+        _marketPrice?.pricePerGram24k ??
+        kGoldPricePerGram;
+    final buybackPrice = _marketPrice?.buybackPrice ?? (buyPrice - 50000);
+
+    final result = await showGoldCalculatorSheet(
+      context,
+      buyPricePerGram: buyPrice,
+      buybackPricePerGram: buybackPrice,
+    );
+    if (result != null && mounted) {
+      await _handleCreateAsset(
+        initialWeight: result.weight,
+        initialPurchasePrice: result.purchasePrice,
       );
     }
   }
@@ -235,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Container(
                 width: 40, height: 40,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF292A2C).withOpacity(0.6)),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF292A2C).withValues(alpha: 0.6)),
                 child: const Center(child: Text('🪙', style: TextStyle(fontSize: 20))),
               ),
               const SizedBox(width: 10),
@@ -264,12 +289,45 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      body: _currentIndex != 0 ? _buildTab() : _buildHomeBody(),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [
+          _buildHomeBody(),
+          KoleksiPage(
+            assets: _portfolio?.assets ?? const <GoldAsset>[],
+            goldPricePerGram:
+                _portfolio?.goldPricePerGram ?? _marketPrice?.pricePerGram24k,
+            isLoading: _isLoading,
+            errorMessage: _errorMessage,
+            onRefresh: _loadDashboardData,
+            onUpdateAsset: _handleUpdateAsset,
+            onDeleteAsset: _handleDeleteAsset,
+          ),
+          TransaksiPage(
+            summary: _transactionSummary,
+            isLoading: _isLoading,
+            errorMessage: _errorMessage,
+            onRefresh: _loadDashboardData,
+          ),
+          HargaPasarPage(initialMarketPrice: _marketPrice),
+          ProfilPage(
+            assets: _portfolio?.assets ?? const <GoldAsset>[],
+            onProfileUpdated: (updatedUser) {
+              final updatedName = updatedUser['name'];
+              if (mounted &&
+                  updatedName is String &&
+                  updatedName.trim().isNotEmpty) {
+                setState(() => _userName = updatedName.trim());
+              }
+            },
+          ),
+        ],
+      ),
       bottomNavigationBar: Container(
         height: 64,
         decoration: BoxDecoration(
-          color: const Color(0xFF0D0E10).withOpacity(0.9),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 12, offset: const Offset(0, -2))],
+          color: const Color(0xFF0D0E10).withValues(alpha: 0.9),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 12, offset: const Offset(0, -2))],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -351,7 +409,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: const Color(0xFF1F2022), borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 15, offset: const Offset(0, 5))],
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 15, offset: const Offset(0, 5))],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +427,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _isBalanceHidden ? 'Rp ••••••••••' : 'Rp ${_formatCurrency(totalValue)}',
+                    _isBalanceHidden ? 'Rp ••••••••••' : formatRupiah(totalValue),
                     style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFFE3E2E5), letterSpacing: -0.5),
                   ),
                   const SizedBox(height: 16),
@@ -379,14 +437,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       children: [
                         Expanded(child: _buildInfoCard(
-                          icon: Icons.scale, iconColor: const Color(0xFFF2CA50), iconBg: const Color(0xFFF2CA50).withOpacity(0.1),
+                          icon: Icons.scale, iconColor: const Color(0xFFF2CA50), iconBg: const Color(0xFFF2CA50).withValues(alpha: 0.1),
                           title: 'Total Berat', badge: '24K', value: formatGram(totalWeight), unit: 'g',
                         )),
                         const SizedBox(width: 10),
                         Expanded(child: _buildInfoCard(
                           icon: isProfitPositive ? Icons.trending_up : Icons.trending_down,
                           iconColor: profitColor,
-                          iconBg: profitColor.withOpacity(0.15),
+                          iconBg: profitColor.withValues(alpha: 0.15),
                           title: 'Keuntungan', customContent: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -426,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Row(
                     children: [
-                      Text('24K: Rp${_formatCurrency(price24k)}/g', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                      Text('24K: ${formatRupiah(price24k).replaceFirst('Rp ', 'Rp')}/g', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
                       const SizedBox(width: 8),
                       Text(
                         '${priceChange >= 0 ? '▲' : '▼'} ${priceChange.abs().toStringAsFixed(1)}%',
@@ -465,7 +523,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(child: _buildActionButton(Icons.calculate, 'Kalkulator Emas')),
+                    Expanded(
+                      child: _buildActionButton(
+                        Icons.calculate,
+                        'Kalkulator Emas',
+                        onPressed: _handleOpenCalculator,
+                      ),
+                    ),
                     const SizedBox(width: 10),
                     Expanded(child: _buildActionButton(Icons.verified_user, 'Cek Sertifikat')),
                   ],
@@ -592,7 +656,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text('Rp ${_formatCurrency(item.purchasePrice.round())}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                        Text(formatRupiah(item.purchasePrice.round()), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
                       ],
                     ),
                   );
@@ -610,7 +674,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: const Color(0xFF292A2C).withOpacity(0.6), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: const Color(0xFF292A2C).withValues(alpha: 0.6), borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
           Container(
@@ -650,45 +714,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildActionButton(IconData icon, String label) {
+  Widget _buildActionButton(
+    IconData icon,
+    String label, {
+    VoidCallback? onPressed,
+  }) {
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
         backgroundColor: const Color(0xFF1F2022), foregroundColor: const Color(0xFFE3E2E5),
         side: BorderSide.none, padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
-      onPressed: () {},
+      onPressed: onPressed ?? () {},
       icon: Icon(icon, color: const Color(0xFFF2CA50), size: 18),
       label: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
     );
-  }
-
-  /// Isi tab selain Beranda (index 1-4 di navigasi bawah).
-  Widget _buildTab() {
-    switch (_currentIndex) {
-      case 1:
-        return KoleksiPage(
-          assets: _portfolio?.assets ?? const <GoldAsset>[],
-          goldPricePerGram:
-              _portfolio?.goldPricePerGram ?? _marketPrice?.pricePerGram24k,
-          isLoading: _isLoading,
-          errorMessage: _errorMessage,
-          onRefresh: _loadDashboardData,
-          onUpdateAsset: _handleUpdateAsset,
-          onDeleteAsset: _handleDeleteAsset,
-        );
-      case 2:
-        return TransaksiPage(
-          summary: _transactionSummary,
-          isLoading: _isLoading,
-          errorMessage: _errorMessage,
-          onRefresh: _loadDashboardData,
-        );
-      case 3:
-        return HargaPasarPage(initialMarketPrice: _marketPrice);
-      default:
-        return ProfilPage(assets: _portfolio?.assets ?? const <GoldAsset>[]);
-    }
   }
 
   Widget _buildNavItem(int index, IconData icon, String label) {
@@ -707,11 +747,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
-  }
-
-  String _formatCurrency(dynamic value) {
-    if (value == null) return '0';
-    return value.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.');
   }
 }
 

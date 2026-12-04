@@ -17,18 +17,23 @@ class TransactionController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $allTransactions = $user->goldTransactions()
+        $typeTotals = $user->goldTransactions()
+            ->selectRaw('type, COALESCE(SUM(amount), 0) as total_amount')
+            ->groupBy('type')
+            ->pluck('total_amount', 'type');
+
+        $totalPurchase = round((float) ($typeTotals->get('Pembelian') ?? 0), 2);
+        $totalSale = round((float) ($typeTotals->get('Penjualan') ?? 0), 2);
+
+        $typeFilter = $request->string('type')->trim()->toString();
+        $filteredTransactions = $user->goldTransactions()
+            ->when(
+                in_array($typeFilter, ['Pembelian', 'Penjualan'], true),
+                fn ($query) => $query->where('type', $typeFilter),
+            )
             ->orderByDesc('transaction_date')
             ->orderByDesc('id')
             ->get();
-
-        $totalPurchase = round((float) $allTransactions->where('type', 'Pembelian')->sum('amount'), 2);
-        $totalSale = round((float) $allTransactions->where('type', 'Penjualan')->sum('amount'), 2);
-
-        $typeFilter = $request->string('type')->trim()->toString();
-        $filteredTransactions = in_array($typeFilter, ['Pembelian', 'Penjualan'], true)
-            ? $allTransactions->where('type', $typeFilter)->values()
-            : $allTransactions->values();
 
         return response()->json([
             'success' => true,

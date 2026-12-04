@@ -63,6 +63,8 @@ class OtpService
 
         if ($channel === 'email') {
             Cache::forget($this->emailVerificationCacheKey($target));
+        } else {
+            Cache::forget($this->phoneVerificationCacheKey($target));
         }
 
         $otpCode = OtpCode::create([
@@ -116,6 +118,8 @@ class OtpService
 
         if ($consumed && $channel === 'email') {
             $this->markEmailAsVerified($target);
+        } elseif ($consumed && $channel === 'wa') {
+            $this->markPhoneAsVerified($target);
         }
 
         return $consumed;
@@ -127,6 +131,45 @@ class OtpService
     public function consumeEmailVerification(string $email): bool
     {
         return Cache::pull($this->emailVerificationCacheKey($email)) === true;
+    }
+
+    /**
+     * Consume the temporary phone verification marker created after WhatsApp OTP verification.
+     */
+    public function consumePhoneVerification(string $phone): bool
+    {
+        return Cache::pull($this->phoneVerificationCacheKey($phone)) === true;
+    }
+
+    private function markPhoneAsVerified(string $phone): void
+    {
+        $normalizedPhone = $this->normalizePhone($phone);
+
+        Cache::put(
+            $this->phoneVerificationCacheKey($normalizedPhone),
+            true,
+            now()->addMinutes(self::VERIFIED_EMAIL_TTL_MINUTES),
+        );
+    }
+
+    private function phoneVerificationCacheKey(string $phone): string
+    {
+        return 'otp:phone-verified:'.sha1($this->normalizePhone($phone));
+    }
+
+    private function normalizePhone(string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+
+        if (str_starts_with($digits, '0')) {
+            return '62'.substr($digits, 1);
+        }
+
+        if (str_starts_with($digits, '8')) {
+            return '62'.$digits;
+        }
+
+        return $digits;
     }
 
     private function markEmailAsVerified(string $email): void

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:celengan_emas_app/main.dart';
-import 'api_service.dart';
+import '../../services/api_service.dart';
+import 'forgot_pin_page.dart';
 import 'signup_page.dart';
 import 'welcome_page.dart' as welcome;
 
@@ -89,7 +90,11 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _handleForgotPin() {
-    _showMessage('Silakan hubungi administrator untuk melakukan reset PIN.');
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ForgotPinPage(initialMethod: _currentMethod),
+      ),
+    );
   }
 
   void _handleBack() {
@@ -112,13 +117,15 @@ class _LoginPageState extends State<LoginPage> {
 
     setState(() => _isLoading = true);
     try {
-      final email = _currentMethod == 'wa'
-          ? ApiService.emailFromPhone(_phoneController.text)
-          : _emailController.text.trim();
       final pin = _pinControllers.map((controller) => controller.text).join();
       final result = await ApiService.login(
-        email: email,
-        password: ApiService.passwordFromPin(pin, email),
+        email: _currentMethod == 'email'
+            ? _emailController.text.trim().toLowerCase()
+            : null,
+        phone: _currentMethod == 'wa'
+            ? ApiService.normalizePhone(_phoneController.text)
+            : null,
+        password: ApiService.passwordFromPin(pin),
       );
 
       if (!mounted) {
@@ -172,7 +179,7 @@ class _LoginPageState extends State<LoginPage> {
                     width: 70,
                     height: 70,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF2CA50).withOpacity(0.1),
+                      color: const Color(0xFFF2CA50).withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -218,7 +225,7 @@ class _LoginPageState extends State<LoginPage> {
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.4),
+                      color: Colors.black.withValues(alpha: 0.4),
                       blurRadius: 15,
                       offset: const Offset(0, 5),
                     ),
@@ -389,7 +396,7 @@ class _LoginPageState extends State<LoginPage> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1F2022).withOpacity(0.6),
+                        color: const Color(0xFF1F2022).withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(

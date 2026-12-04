@@ -24,9 +24,14 @@ class GoldAssetController extends Controller
         $user = $request->user();
         $latestPrice = $goldPriceService->latest();
 
-        $allAssets = $user->goldAssets()->latest('id')->get();
-        $totalWeight = round((float) $allAssets->sum('weight'), 2);
-        $totalPurchasePrice = round((float) $allAssets->sum('purchase_price'), 2);
+        $categoryTotals = $user->goldAssets()
+            ->selectRaw('category, COALESCE(SUM(weight), 0) as total_weight, COALESCE(SUM(purchase_price), 0) as total_purchase_price')
+            ->groupBy('category')
+            ->get()
+            ->keyBy('category');
+
+        $totalWeight = round((float) $categoryTotals->sum('total_weight'), 2);
+        $totalPurchasePrice = round((float) $categoryTotals->sum('total_purchase_price'), 2);
         $totalEstimatedValue = round($totalWeight * $latestPrice->price_24k, 0);
         $estimatedProfit = round($totalEstimatedValue - $totalPurchasePrice, 0);
         $profitPercent = $totalPurchasePrice > 0
@@ -35,7 +40,7 @@ class GoldAssetController extends Controller
 
         $composition = [];
         foreach (['Logam Mulia', 'Perhiasan', 'Tabungan'] as $category) {
-            $categoryWeight = round((float) $allAssets->where('category', $category)->sum('weight'), 2);
+            $categoryWeight = round((float) ($categoryTotals->get($category)->total_weight ?? 0), 2);
             $composition[$category] = [
                 'weight' => $categoryWeight,
                 'percentage' => $totalWeight > 0 ? round(($categoryWeight / $totalWeight) * 100, 1) : 0.0,
@@ -43,19 +48,22 @@ class GoldAssetController extends Controller
         }
 
         $categoryFilter = $request->string('category')->trim()->toString();
-        $searchFilter = mb_strtolower($request->string('search')->trim()->toString());
+        $searchFilter = $request->string('search')->trim()->toString();
 
-        $filteredAssets = $allAssets->filter(function (GoldAsset $asset) use ($categoryFilter, $searchFilter): bool {
-            if ($categoryFilter !== '' && $categoryFilter !== 'Semua' && $asset->category !== $categoryFilter) {
-                return false;
-            }
-
-            if ($searchFilter !== '' && ! str_contains(mb_strtolower($asset->name), $searchFilter)) {
-                return false;
-            }
-
-            return true;
-        })->values();
+        $filteredAssets = $user->goldAssets()
+            ->when(
+                $categoryFilter !== '' && $categoryFilter !== 'Semua',
+                fn ($query) => $query->where('category', $categoryFilter),
+            )
+            ->when(
+                $searchFilter !== '',
+                function ($query) use ($searchFilter): void {
+                    $escaped = addcslashes(mb_strtolower($searchFilter), '\\%_');
+                    $query->whereRaw('LOWER(name) LIKE ?', ['%'.$escaped.'%']);
+                },
+            )
+            ->latest('id')
+            ->get();
 
         return response()->json([
             'success' => true,
@@ -130,8 +138,9 @@ class GoldAssetController extends Controller
         Gate::authorize('update', $goldAsset);
 
         $validated = $request->validated();
+        $latestPrice = $goldPriceService->latest();
 
-        $updatedAsset = DB::transaction(function () use ($goldAsset, $validated, $goldPriceService): GoldAsset {
+        $updatedAsset = DB::transaction(function () use ($goldAsset, $validated, $latestPrice): GoldAsset {
             $oldWeight = (float) $goldAsset->weight;
             $oldPurchasePrice = (float) $goldAsset->purchase_price;
 
@@ -152,7 +161,7 @@ class GoldAssetController extends Controller
                 $priceDelta = (float) $goldAsset->purchase_price - $oldPurchasePrice;
                 $amount = $priceDelta > 0
                     ? round($priceDelta, 2)
-                    : round($weightDelta * $goldPriceService->latest()->price_24k, 0);
+                    : round($weightDelta * $latestPrice->price_24k, 0);
 
                 GoldTransaction::create([
                     'user_id' => $goldAsset->user_id,
@@ -171,7 +180,7 @@ class GoldAssetController extends Controller
                     'title' => 'Jual '.$goldAsset->name,
                     'type' => 'Penjualan',
                     'weight' => $soldWeight,
-                    'amount' => round($soldWeight * $goldPriceService->latest()->buyback_price, 0),
+                    'amount' => round($soldWeight * $latestPrice->buyback_price, 0),
                     'transaction_date' => now()->toDateString(),
                 ]);
             }
@@ -195,9 +204,9 @@ class GoldAssetController extends Controller
     {
         Gate::authorize('delete', $goldAsset);
 
-        DB::transaction(function () use ($goldAsset, $goldPriceService): void {
-            $buybackPrice = $goldPriceService->latest()->buyback_price;
+        $buybackPrice = $goldPriceService->latest()->buyback_price;
 
+        DB::transaction(function () use ($goldAsset, $buybackPrice): void {
             GoldTransaction::create([
                 'user_id' => $goldAsset->user_id,
                 'gold_asset_id' => null,

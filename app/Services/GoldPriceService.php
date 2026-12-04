@@ -16,6 +16,8 @@ class GoldPriceService
 
     public const FAILURE_BACKOFF_CACHE_KEY = 'latest_gold_price_backoff';
 
+    public const SYNC_LOCK_KEY = 'latest_gold_price_sync_lock';
+
     public const TROY_OUNCE_IN_GRAMS = 31.1034768;
 
     public const DEFAULT_PRICE_24K = 1320000;
@@ -39,16 +41,26 @@ class GoldPriceService
     public function latest(): GoldPrice
     {
         if ($this->shouldSyncFromExternalApi()) {
-            $synced = $this->fetchAndStoreFromMetalpriceApi();
+            $lock = Cache::lock(self::SYNC_LOCK_KEY, 15);
 
-            if ($synced !== null) {
-                Cache::put(
-                    self::CACHE_KEY,
-                    $synced->price_24k,
-                    max(60, (int) config('services.metalprice.cache_ttl', 10800)),
-                );
+            if ($lock->get()) {
+                try {
+                    if ($this->shouldSyncFromExternalApi()) {
+                        $synced = $this->fetchAndStoreFromMetalpriceApi();
 
-                return $synced;
+                        if ($synced !== null) {
+                            Cache::put(
+                                self::CACHE_KEY,
+                                $synced->price_24k,
+                                max(60, (int) config('services.metalprice.cache_ttl', 10800)),
+                            );
+
+                            return $synced;
+                        }
+                    }
+                } finally {
+                    $lock->release();
+                }
             }
         }
 

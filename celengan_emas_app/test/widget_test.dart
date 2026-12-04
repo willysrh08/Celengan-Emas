@@ -7,9 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:celengan_emas_app/main.dart';
-import 'package:celengan_emas_app/services/login.dart';
-import 'package:celengan_emas_app/services/signup_page.dart';
-import 'package:celengan_emas_app/services/welcome_page.dart'
+import 'package:celengan_emas_app/pages/auth/login.dart';
+import 'package:celengan_emas_app/pages/auth/signup_page.dart';
+import 'package:celengan_emas_app/pages/auth/welcome_page.dart'
     as services_welcome;
 
 class _FakeHttpResponse extends Stream<List<int>> implements HttpClientResponse {
