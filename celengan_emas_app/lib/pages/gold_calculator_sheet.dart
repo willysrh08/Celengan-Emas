@@ -194,7 +194,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
                       Text(
                         'Kalkulator Emas',
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: CeColors.text,
                         ),
@@ -202,7 +202,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
                       Text(
                         'Simulasi beli, buyback & proyeksi investasi',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: CeColors.textMuted,
                         ),
                       ),
@@ -232,13 +232,13 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
                     children: [
                       const Text(
                         'Harga Beli 24K/g',
-                        style: TextStyle(fontSize: 10, color: CeColors.textMuted),
+                        style: TextStyle(fontSize: 11, color: CeColors.textMuted),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         formatRupiah(widget.buyPricePerGram),
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: CeColors.gold,
                         ),
@@ -251,13 +251,13 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
                     children: [
                       const Text(
                         'Harga Buyback/g',
-                        style: TextStyle(fontSize: 10, color: CeColors.textMuted),
+                        style: TextStyle(fontSize: 11, color: CeColors.textMuted),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         formatRupiah(widget.buybackPricePerGram),
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: CeColors.green,
                         ),
@@ -306,7 +306,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
                   const Text(
                     'HASIL SIMULASI',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: CeColors.gold,
                       letterSpacing: 0.8,
@@ -373,7 +373,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
                       const Text(
                         'PROYEKSI INVESTASI',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: CeColors.text,
                           letterSpacing: 0.8,
@@ -382,7 +382,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
                       Text(
                         '+${_annualGrowthPercent.round()}% / tahun',
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: CeColors.gold,
                         ),
@@ -500,7 +500,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: selected ? FontWeight.bold : FontWeight.w500,
               color: selected ? CeColors.gold : CeColors.textMuted,
             ),
@@ -517,7 +517,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
         const Text(
           'Jumlah Berat Emas (Gram)',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: CeColors.textMuted,
           ),
@@ -531,19 +531,19 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
           ],
           onChanged: (_) => setState(() {}),
           style: const TextStyle(
-            fontSize: 16,
+            fontSize: 17,
             fontWeight: FontWeight.bold,
             color: CeColors.text,
           ),
           decoration: InputDecoration(
             suffixText: 'gr',
             suffixStyle: const TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: CeColors.gold,
             ),
             hintText: 'Contoh: 10',
-            hintStyle: TextStyle(color: Colors.grey[600], fontSize: 14),
+            hintStyle: TextStyle(color: Colors.grey[600], fontSize: 15),
             filled: true,
             fillColor: CeColors.cardDeep,
             contentPadding:
@@ -582,7 +582,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
         const Text(
           'Nominal Investasi (Rupiah)',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: CeColors.textMuted,
           ),
@@ -597,19 +597,19 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
           ],
           onChanged: (_) => setState(() {}),
           style: const TextStyle(
-            fontSize: 16,
+            fontSize: 17,
             fontWeight: FontWeight.bold,
             color: CeColors.text,
           ),
           decoration: InputDecoration(
             prefixText: 'Rp ',
             prefixStyle: const TextStyle(
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: FontWeight.bold,
               color: CeColors.gold,
             ),
             hintText: 'Contoh: 5.000.000',
-            hintStyle: TextStyle(color: Colors.grey[600], fontSize: 14),
+            hintStyle: TextStyle(color: Colors.grey[600], fontSize: 15),
             filled: true,
             fillColor: CeColors.cardDeep,
             contentPadding:
@@ -659,7 +659,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
           Text(
             '$years Tahun',
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: FontWeight.bold,
               color: CeColors.textMuted,
             ),
@@ -668,7 +668,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
           Text(
             _formatCompactRupiah(projected),
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.bold,
               color: CeColors.text,
             ),
@@ -678,7 +678,7 @@ class _GoldCalculatorSheetState extends State<_GoldCalculatorSheet> {
           Text(
             '+${_formatCompactRupiah(gain)}',
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               color: CeColors.green,
             ),
@@ -728,12 +728,12 @@ class _ResultRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: CeColors.textMuted),
+          style: const TextStyle(fontSize: 13, color: CeColors.textMuted),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: isBold ? 14 : 12,
+            fontSize: isBold ? 15 : 13,
             fontWeight: FontWeight.bold,
             color: valueColor,
           ),

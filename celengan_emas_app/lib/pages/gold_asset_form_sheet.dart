@@ -183,8 +183,8 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: const TextStyle(fontSize: 12, color: CeColors.textMuted),
-      hintStyle: const TextStyle(fontSize: 12, color: Color(0x80D0C5AF)),
+      labelStyle: const TextStyle(fontSize: 13, color: CeColors.textMuted),
+      hintStyle: const TextStyle(fontSize: 13, color: Color(0x80D0C5AF)),
       filled: true,
       fillColor: CeColors.cardDeep,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -220,7 +220,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
             Text(
               _isEditing ? 'Edit Aset Emas' : 'Catat Aset Emas',
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 19,
                 fontWeight: FontWeight.bold,
                 color: CeColors.text,
               ),
@@ -236,14 +236,14 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                 ),
                 child: Text(
                   _errorText!,
-                  style: const TextStyle(fontSize: 12, color: CeColors.red),
+                  style: const TextStyle(fontSize: 13, color: CeColors.red),
                 ),
               ),
               const SizedBox(height: 12),
             ],
             TextField(
               controller: _nameController,
-              style: const TextStyle(fontSize: 13, color: CeColors.text),
+              style: const TextStyle(fontSize: 14, color: CeColors.text),
               decoration: _inputDecoration(
                 'Nama Aset',
                 hint: 'Contoh: Antam CertiCard 10g',
@@ -263,7 +263,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                   dropdownColor: CeColors.card,
                   isExpanded: true,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: CeColors.text,
                     fontFamily: 'PlusJakartaSans',
                   ),
@@ -291,7 +291,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                     controller: _weightController,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    style: const TextStyle(fontSize: 13, color: CeColors.text),
+                    style: const TextStyle(fontSize: 14, color: CeColors.text),
                     decoration: _inputDecoration('Berat (gram)', hint: '10'),
                   ),
                 ),
@@ -300,7 +300,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                   child: TextField(
                     controller: _piecesController,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(fontSize: 13, color: CeColors.text),
+                    style: const TextStyle(fontSize: 14, color: CeColors.text),
                     decoration: _inputDecoration('Keping', hint: '1'),
                   ),
                 ),
@@ -310,7 +310,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
             TextField(
               controller: _priceController,
               keyboardType: TextInputType.number,
-              style: const TextStyle(fontSize: 13, color: CeColors.text),
+              style: const TextStyle(fontSize: 14, color: CeColors.text),
               decoration: _inputDecoration(
                 'Harga Beli (Rp)',
                 hint: '13200000',
@@ -322,7 +322,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                 Expanded(
                   child: TextField(
                     controller: _dateController,
-                    style: const TextStyle(fontSize: 13, color: CeColors.text),
+                    style: const TextStyle(fontSize: 14, color: CeColors.text),
                     decoration: _inputDecoration(
                       'Tanggal Beli (YYYY-MM-DD)',
                       hint: '2026-12-03',
@@ -333,7 +333,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                 Expanded(
                   child: TextField(
                     controller: _locationController,
-                    style: const TextStyle(fontSize: 13, color: CeColors.text),
+                    style: const TextStyle(fontSize: 14, color: CeColors.text),
                     decoration: _inputDecoration(
                       'Lokasi Simpan',
                       hint: 'Brankas Toko',
@@ -345,7 +345,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
             const SizedBox(height: 10),
             TextField(
               controller: _serialController,
-              style: const TextStyle(fontSize: 13, color: CeColors.text),
+              style: const TextStyle(fontSize: 14, color: CeColors.text),
               decoration: _inputDecoration(
                 'No. Seri (Opsional)',
                 hint: 'LM-ANT-0012345',
@@ -369,7 +369,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                       ? 'Menyimpan...'
                       : (_isEditing ? 'Simpan Perubahan' : 'Simpan Aset Emas'),
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

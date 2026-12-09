@@ -40,7 +40,7 @@ class _ProfilPageState extends State<ProfilPage> {
         const SnackBar(
           content: Text(
             'Profil berhasil diperbarui.',
-            style: TextStyle(color: CeColors.text, fontSize: 12),
+            style: TextStyle(color: CeColors.text, fontSize: 13),
           ),
           backgroundColor: CeColors.cardHigh,
           behavior: SnackBarBehavior.floating,
@@ -53,8 +53,8 @@ class _ProfilPageState extends State<ProfilPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: CeColors.card,
-        title: const Text('Keluar dari akun?', style: TextStyle(fontSize: 16, color: CeColors.text)),
-        content: const Text('Kamu perlu memasukkan email dan PIN lagi untuk masuk.', style: TextStyle(fontSize: 13, color: CeColors.textMuted)),
+        title: const Text('Keluar dari akun?', style: TextStyle(fontSize: 17, color: CeColors.text)),
+        content: const Text('Kamu perlu memasukkan email dan PIN lagi untuk masuk.', style: TextStyle(fontSize: 14, color: CeColors.textMuted)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal', style: TextStyle(color: CeColors.textMuted))),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Keluar', style: TextStyle(color: CeColors.red))),
@@ -96,7 +96,7 @@ class _ProfilPageState extends State<ProfilPage> {
         SnackBar(
           content: Text(
             deletedMessage,
-            style: const TextStyle(color: CeColors.text, fontSize: 12),
+            style: const TextStyle(color: CeColors.text, fontSize: 13),
           ),
           backgroundColor: CeColors.cardHigh,
           behavior: SnackBarBehavior.floating,
@@ -138,18 +138,18 @@ class _ProfilPageState extends State<ProfilPage> {
                           backgroundImage: hasAvatar ? NetworkImage(avatarUrl) : null,
                           child: hasAvatar
                               ? null
-                              : Text(initial, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: CeColors.goldDark)),
+                              : Text(initial, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: CeColors.goldDark)),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: CeColors.text)),
+                              Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: CeColors.text)),
                               const SizedBox(height: 2),
                               Text(
                                 email,
-                                style: TextStyle(fontSize: 12, color: snap.hasError ? CeColors.red : CeColors.textMuted),
+                                style: TextStyle(fontSize: 13, color: snap.hasError ? CeColors.red : CeColors.textMuted),
                               ),
                             ],
                           ),
@@ -162,7 +162,7 @@ class _ProfilPageState extends State<ProfilPage> {
                         else
                           TextButton(
                             onPressed: snap.data == null ? null : () => _openEditProfil(snap.data!),
-                            child: const Text('Edit', style: TextStyle(fontSize: 12, color: CeColors.gold)),
+                            child: const Text('Edit', style: TextStyle(fontSize: 13, color: CeColors.gold)),
                           ),
                       ],
                     ),
@@ -202,7 +202,7 @@ class _ProfilPageState extends State<ProfilPage> {
                     ])
                       ListTile(
                         leading: Icon(m[0] as IconData, color: CeColors.gold, size: 20),
-                        title: Text(m[1] as String, style: const TextStyle(fontSize: 13, color: CeColors.text)),
+                        title: Text(m[1] as String, style: const TextStyle(fontSize: 14, color: CeColors.text)),
                         trailing: const Icon(Icons.chevron_right, color: CeColors.textMuted, size: 20),
                         onTap: () => showSegeraHadir(context, m[1] as String),
                       ),
@@ -248,7 +248,7 @@ class _ProfilPageState extends State<ProfilPage> {
               ),
             ),
             const SizedBox(height: 12),
-            const Center(child: Text('Celengan Emas v1.0.0', style: TextStyle(fontSize: 10, color: Color(0x99D0C5AF)))),
+            const Center(child: Text('Celengan Emas v1.0.0', style: TextStyle(fontSize: 11, color: Color(0x99D0C5AF)))),
           ],
         ),
       ),
@@ -269,9 +269,9 @@ class _Stat extends StatelessWidget {
       decoration: BoxDecoration(color: CeColors.card, borderRadius: BorderRadius.circular(12)),
       child: Column(
         children: [
-          Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: CeColors.gold)),
+          Text(value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: CeColors.gold)),
           const SizedBox(height: 2),
-          Text(label, style: const TextStyle(fontSize: 10, color: CeColors.textMuted)),
+          Text(label, style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
         ],
       ),
     );
@@ -370,7 +370,7 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
                 child: Text(
                   'Hapus Akun Permanen',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 17,
                     fontWeight: FontWeight.bold,
                     color: CeColors.text,
                   ),
@@ -381,13 +381,13 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
           const SizedBox(height: 12),
           const Text(
             'Seluruh data tabungan emas, riwayat transaksi, dan portofolio Anda akan dihapus secara permanen dan tidak dapat dipulihkan.',
-            style: TextStyle(fontSize: 12, color: CeColors.textMuted, height: 1.45),
+            style: TextStyle(fontSize: 13, color: CeColors.textMuted, height: 1.45),
           ),
           const SizedBox(height: 16),
           const Text(
             'Masukkan PIN Keamanan (4-Digit)',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: CeColors.text,
             ),
@@ -401,7 +401,7 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
             maxLength: 4,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 17,
               fontWeight: FontWeight.bold,
               letterSpacing: 8,
               color: CeColors.text,
@@ -430,7 +430,7 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
             const SizedBox(height: 8),
             Text(
               _errorText!,
-              style: const TextStyle(fontSize: 12, color: CeColors.red),
+              style: const TextStyle(fontSize: 13, color: CeColors.red),
             ),
           ],
           const SizedBox(height: 18),
@@ -477,7 +477,7 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
                           )
                         : const Text(
                             'Hapus Akun Saya',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                   ),
                 ),

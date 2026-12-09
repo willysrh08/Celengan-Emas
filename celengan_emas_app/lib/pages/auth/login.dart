@@ -47,7 +47,7 @@ class _LoginPageState extends State<LoginPage> {
       SnackBar(
         content: Text(
           message,
-          style: const TextStyle(color: Color(0xFFE3E2E5), fontSize: 12),
+          style: const TextStyle(color: Color(0xFFE3E2E5), fontSize: 13),
         ),
         backgroundColor: const Color(0xFF292A2C),
         behavior: SnackBarBehavior.floating,
@@ -195,7 +195,7 @@ class _LoginPageState extends State<LoginPage> {
               const Text(
                 'CELENGAN EMAS',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFFF2CA50),
                   letterSpacing: 2.5,
@@ -205,7 +205,7 @@ class _LoginPageState extends State<LoginPage> {
               const Text(
                 'Masuk Akun',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: 25,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFFE3E2E5),
                 ),
@@ -213,7 +213,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 4),
               const Text(
                 'Akses brankas & portofolio emas Anda',
-                style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF)),
+                style: TextStyle(fontSize: 13, color: Color(0xFFD0C5AF)),
               ),
               const SizedBox(height: 24),
 
@@ -264,7 +264,7 @@ class _LoginPageState extends State<LoginPage> {
                                     Text(
                                       'WhatsApp',
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: _currentMethod == 'wa' ? FontWeight.bold : FontWeight.w500,
                                         color: _currentMethod == 'wa' ? const Color(0xFFF2CA50) : const Color(0xFFC6C6CA),
                                       ),
@@ -295,7 +295,7 @@ class _LoginPageState extends State<LoginPage> {
                                     Text(
                                       'Email',
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: _currentMethod == 'email' ? FontWeight.bold : FontWeight.w500,
                                         color: _currentMethod == 'email' ? const Color(0xFFF2CA50) : const Color(0xFFC6C6CA),
                                       ),
@@ -319,8 +319,8 @@ class _LoginPageState extends State<LoginPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: const [
-                              Text('Nomor WhatsApp Terdaftar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
-                              Text('Aktif', style: TextStyle(fontSize: 10, color: Color(0xFFF2CA50), letterSpacing: 0.5)),
+                              Text('Nomor WhatsApp Terdaftar', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                              Text('Aktif', style: TextStyle(fontSize: 11, color: Color(0xFFF2CA50), letterSpacing: 0.5)),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -334,9 +334,9 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                                 child: const Row(
                                   children: [
-                                    Text('🇮🇩', style: TextStyle(fontSize: 14)),
+                                    Text('🇮🇩', style: TextStyle(fontSize: 15)),
                                     SizedBox(width: 4),
-                                    Text('+62', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
+                                    Text('+62', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
                                   ],
                                 ),
                               ),
@@ -345,10 +345,10 @@ class _LoginPageState extends State<LoginPage> {
                                 child: TextField(
                                   controller: _phoneController,
                                   keyboardType: TextInputType.phone,
-                                  style: const TextStyle(fontSize: 14, color: Color(0xFFE3E2E5)),
+                                  style: const TextStyle(fontSize: 15, color: Color(0xFFE3E2E5)),
                                   decoration: InputDecoration(
                                     hintText: 'Contoh: 812-3456-7890',
-                                    hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 13),
+                                    hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 14),
                                     filled: true,
                                     fillColor: const Color(0xFF1F2022),
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -368,18 +368,18 @@ class _LoginPageState extends State<LoginPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: const [
-                              Text('Alamat Email Terdaftar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
-                              Text('Valid', style: TextStyle(fontSize: 10, color: Color(0xFFF2CA50), letterSpacing: 0.5)),
+                              Text('Alamat Email Terdaftar', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                              Text('Valid', style: TextStyle(fontSize: 11, color: Color(0xFFF2CA50), letterSpacing: 0.5)),
                             ],
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
-                            style: const TextStyle(fontSize: 14, color: Color(0xFFE3E2E5)),
+                            style: const TextStyle(fontSize: 15, color: Color(0xFFE3E2E5)),
                             decoration: InputDecoration(
                               hintText: 'Contoh: nama@email.com',
-                              hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 13),
+                              hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 14),
                               prefixIcon: const Icon(Icons.alternate_email, color: Color(0xFF99907C), size: 18),
                               filled: true,
                               fillColor: const Color(0xFF1F2022),
@@ -411,14 +411,14 @@ class _LoginPageState extends State<LoginPage> {
                                   SizedBox(width: 6),
                                   Text(
                                     'PIN KEAMANAN (4-DIGIT)',
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5),
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5),
                                   ),
                                 ],
                               ),
                               TextButton(
                                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
                                 onPressed: _handleForgotPin,
-                                child: const Text('Lupa PIN?', style: TextStyle(fontSize: 11, color: Color(0xFFF2CA50), fontWeight: FontWeight.w500)),
+                                child: const Text('Lupa PIN?', style: TextStyle(fontSize: 12, color: Color(0xFFF2CA50), fontWeight: FontWeight.w500)),
                               ),
                             ],
                           ),
@@ -439,7 +439,7 @@ class _LoginPageState extends State<LoginPage> {
                                     textAlign: TextAlign.center,
                                     keyboardType: TextInputType.number,
                                     maxLength: 1,
-                                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50)),
+                                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50)),
                                     decoration: InputDecoration(
                                       counterText: '',
                                       filled: true,
@@ -471,7 +471,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: const [
-                            Text('Masuk Sekarang', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                            Text('Masuk Sekarang', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                             SizedBox(width: 8),
                             Icon(Icons.arrow_forward, size: 18),
                           ],
@@ -484,7 +484,7 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text('Belum punya akun?', style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
+                        const Text('Belum punya akun?', style: TextStyle(fontSize: 13, color: Color(0xFFD0C5AF))),
                         TextButton(
                           onPressed: () {
                             Navigator.of(context).pushReplacement(
@@ -493,7 +493,7 @@ class _LoginPageState extends State<LoginPage> {
                           },
                           child: const Row(
                             children: [
-                              Text('Daftar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                              Text('Daftar', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
                               SizedBox(width: 2),
                               Icon(Icons.east, size: 14, color: Color(0xFFF2CA50)),
                             ],

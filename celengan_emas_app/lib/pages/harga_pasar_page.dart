@@ -123,7 +123,7 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(fontSize: 12, color: CeColors.red),
+                          style: const TextStyle(fontSize: 13, color: CeColors.red),
                         ),
                       ),
                       TextButton(
@@ -144,7 +144,7 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Emas 24K per gram', style: TextStyle(fontSize: 12, color: CeColors.textMuted)),
+                          const Text('Emas 24K per gram', style: TextStyle(fontSize: 13, color: CeColors.textMuted)),
                           if (_isLoading)
                             const SizedBox(
                               width: 14,
@@ -157,14 +157,14 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(formatRupiah(price24k), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: CeColors.text)),
+                          Text(formatRupiah(price24k), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.bold, color: CeColors.text)),
                           const SizedBox(width: 8),
                           Padding(
                             padding: const EdgeInsets.only(bottom: 5),
                             child: Text(
                               '${changePercent >= 0 ? '▲' : '▼'} ${changePercent.abs().toStringAsFixed(1)}%',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: changePercent >= 0 ? CeColors.green : CeColors.red,
                               ),
@@ -200,7 +200,7 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
               const SizedBox(height: 20),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Text('HARGA PER KADAR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: CeColors.text, letterSpacing: 0.5)),
+                child: Text('HARGA PER KADAR', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.text, letterSpacing: 0.5)),
               ),
               const SizedBox(height: 8),
               Padding(
@@ -215,11 +215,11 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
                           leading: CircleAvatar(
                             radius: 16,
                             backgroundColor: CeColors.cardHigh,
-                            child: Text('${item.karat}K', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                            child: Text('${item.karat}K', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: CeColors.gold)),
                           ),
-                          title: Text('Emas ${item.karat}K', style: const TextStyle(fontSize: 12, color: CeColors.text)),
-                          subtitle: Text('Kadar ${item.purityPercent.toStringAsFixed(1).replaceAll('.', ',')}%', style: const TextStyle(fontSize: 10, color: CeColors.textMuted)),
-                          trailing: Text('${formatRupiah(item.pricePerGram)}/g', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                          title: Text('Emas ${item.karat}K', style: const TextStyle(fontSize: 13, color: CeColors.text)),
+                          subtitle: Text('Kadar ${item.purityPercent.toStringAsFixed(1).replaceAll('.', ',')}%', style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
+                          trailing: Text('${formatRupiah(item.pricePerGram)}/g', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CeColors.gold)),
                         ),
                     ],
                   ),
@@ -234,7 +234,7 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Simulasi Nilai Emas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: CeColors.text)),
+                      const Text('Simulasi Nilai Emas', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: CeColors.text)),
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -243,10 +243,10 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
                               controller: _gramController,
                               onChanged: (_) => setState(() {}),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              style: const TextStyle(fontSize: 13, color: CeColors.text),
+                              style: const TextStyle(fontSize: 14, color: CeColors.text),
                               decoration: InputDecoration(
                                 labelText: 'Berat (gram)',
-                                labelStyle: const TextStyle(fontSize: 12, color: CeColors.textMuted),
+                                labelStyle: const TextStyle(fontSize: 13, color: CeColors.textMuted),
                                 filled: true,
                                 fillColor: CeColors.cardDeep,
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
@@ -261,7 +261,7 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
                               child: DropdownButton<int>(
                                 value: _karat,
                                 dropdownColor: CeColors.card,
-                                style: const TextStyle(fontSize: 13, color: CeColors.text, fontFamily: 'PlusJakartaSans'),
+                                style: const TextStyle(fontSize: 14, color: CeColors.text, fontFamily: 'PlusJakartaSans'),
                                 items: const [24, 22, 18, 16].map((k) => DropdownMenuItem(value: k, child: Text('${k}K'))).toList(),
                                 onChanged: (v) => setState(() => _karat = v ?? 24),
                               ),
@@ -270,9 +270,9 @@ class _HargaPasarPageState extends State<HargaPasarPage> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      const Text('Estimasi Nilai', style: TextStyle(fontSize: 11, color: CeColors.textMuted)),
+                      const Text('Estimasi Nilai', style: TextStyle(fontSize: 12, color: CeColors.textMuted)),
                       const SizedBox(height: 2),
-                      Text(formatRupiah(simulasi), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                      Text(formatRupiah(simulasi), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: CeColors.gold)),
                     ],
                   ),
                 ),
@@ -300,11 +300,11 @@ class _PriceBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 10, color: CeColors.textMuted)),
+          Text(label, style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('${formatRupiah(price)}/g', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color)),
+            child: Text('${formatRupiah(price)}/g', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color)),
           ),
         ],
       ),

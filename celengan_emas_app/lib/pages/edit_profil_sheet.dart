@@ -104,7 +104,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
               leading: const Icon(Icons.photo_library_outlined, color: CeColors.gold),
               title: const Text(
                 'Ambil dari Galeri',
-                style: TextStyle(fontSize: 14, color: CeColors.text),
+                style: TextStyle(fontSize: 15, color: CeColors.text),
               ),
               onTap: () {
                 Navigator.pop(ctx);
@@ -115,7 +115,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
               leading: const Icon(Icons.camera_alt_outlined, color: CeColors.gold),
               title: const Text(
                 'Buka Kamera',
-                style: TextStyle(fontSize: 14, color: CeColors.text),
+                style: TextStyle(fontSize: 15, color: CeColors.text),
               ),
               onTap: () {
                 Navigator.pop(ctx);
@@ -127,7 +127,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
                 leading: const Icon(Icons.delete_outline, color: CeColors.red),
                 title: const Text(
                   'Hapus Foto Profil',
-                  style: TextStyle(fontSize: 14, color: CeColors.red),
+                  style: TextStyle(fontSize: 15, color: CeColors.red),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -235,7 +235,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
                 const Text(
                   'Edit Profil',
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: CeColors.text,
                   ),
@@ -260,7 +260,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
                           ? Text(
                               initial,
                               style: const TextStyle(
-                                fontSize: 28,
+                                fontSize: 29,
                                 fontWeight: FontWeight.bold,
                                 color: CeColors.goldDark,
                               ),
@@ -293,7 +293,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
             const Text(
               'Nama Lengkap',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: CeColors.textMuted,
               ),
@@ -302,10 +302,10 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
             TextField(
               controller: _nameController,
               enabled: !_isSubmitting,
-              style: const TextStyle(fontSize: 14, color: CeColors.text),
+              style: const TextStyle(fontSize: 15, color: CeColors.text),
               decoration: InputDecoration(
                 hintText: 'Masukkan nama lengkap',
-                hintStyle: TextStyle(color: Colors.grey[600], fontSize: 14),
+                hintStyle: TextStyle(color: Colors.grey[600], fontSize: 15),
                 filled: true,
                 fillColor: CeColors.cardDeep,
                 contentPadding:
@@ -324,7 +324,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
             const Text(
               'Nomor Telepon / WhatsApp',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: CeColors.textMuted,
               ),
@@ -334,10 +334,10 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
               controller: _phoneController,
               enabled: !_isSubmitting,
               keyboardType: TextInputType.phone,
-              style: const TextStyle(fontSize: 14, color: CeColors.text),
+              style: const TextStyle(fontSize: 15, color: CeColors.text),
               decoration: InputDecoration(
                 hintText: 'Contoh: 081234567890',
-                hintStyle: TextStyle(color: Colors.grey[600], fontSize: 14),
+                hintStyle: TextStyle(color: Colors.grey[600], fontSize: 15),
                 filled: true,
                 fillColor: CeColors.cardDeep,
                 contentPadding:
@@ -356,7 +356,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
               const SizedBox(height: 10),
               Text(
                 _errorText!,
-                style: const TextStyle(fontSize: 12, color: CeColors.red),
+                style: const TextStyle(fontSize: 13, color: CeColors.red),
               ),
             ],
             const SizedBox(height: 20),
@@ -385,7 +385,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
                     : const Text(
                         'Simpan Perubahan',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

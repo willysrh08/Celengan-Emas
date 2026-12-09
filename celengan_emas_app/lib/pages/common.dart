@@ -78,10 +78,10 @@ class CePageHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: CeColors.text)),
+                Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: CeColors.text)),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
-                  Text(subtitle!, style: const TextStyle(fontSize: 12, color: CeColors.textMuted)),
+                  Text(subtitle!, style: const TextStyle(fontSize: 13, color: CeColors.textMuted)),
                 ],
               ],
             ),
@@ -115,7 +115,7 @@ class CeChip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: selected ? CeColors.goldDark : CeColors.textMuted,
           ),

@@ -136,7 +136,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(_error!, style: const TextStyle(color: CeColors.textMuted, fontSize: 13)),
+                            Text(_error!, style: const TextStyle(color: CeColors.textMuted, fontSize: 14)),
                             const SizedBox(height: 8),
                             TextButton(
                               onPressed: _refresh,
@@ -146,7 +146,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
                         ),
                       )
                     : items.isEmpty
-                        ? const Center(child: Text('Belum ada transaksi.', style: TextStyle(color: CeColors.textMuted, fontSize: 13)))
+                        ? const Center(child: Text('Belum ada transaksi.', style: TextStyle(color: CeColors.textMuted, fontSize: 14)))
                         : RefreshIndicator(
                             color: CeColors.gold,
                             onRefresh: _refresh,
@@ -183,13 +183,13 @@ class _SummaryCard extends StatelessWidget {
             children: [
               Icon(icon, size: 14, color: color),
               const SizedBox(width: 4),
-              Text(label, style: const TextStyle(fontSize: 10, color: CeColors.textMuted)),
+              Text(label, style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
             ],
           ),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(formatRupiah(amount), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: CeColors.text)),
+            child: Text(formatRupiah(amount), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: CeColors.text)),
           ),
         ],
       ),
@@ -226,9 +226,9 @@ class _TransactionTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t.title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.text)),
+                Text(t.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CeColors.text)),
                 const SizedBox(height: 2),
-                Text('${t.type} • ${t.formattedDate}', style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
+                Text('${t.type} • ${t.formattedDate}', style: const TextStyle(fontSize: 12, color: CeColors.textMuted)),
               ],
             ),
           ),
@@ -237,10 +237,10 @@ class _TransactionTile extends StatelessWidget {
             children: [
               Text(
                 '${isBuy ? '+' : '-'}${formatGram(t.weight)} gr',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color),
               ),
               const SizedBox(height: 2),
-              Text(formatRupiah(t.amount), style: const TextStyle(fontSize: 11, color: CeColors.textMuted)),
+              Text(formatRupiah(t.amount), style: const TextStyle(fontSize: 12, color: CeColors.textMuted)),
             ],
           ),
         ],

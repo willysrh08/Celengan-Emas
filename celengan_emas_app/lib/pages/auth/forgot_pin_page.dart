@@ -84,7 +84,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
       SnackBar(
         content: Text(
           message,
-          style: const TextStyle(color: CeColors.text, fontSize: 12),
+          style: const TextStyle(color: CeColors.text, fontSize: 13),
         ),
         backgroundColor: CeColors.cardHigh,
         behavior: SnackBarBehavior.floating,
@@ -320,7 +320,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
               const Text(
                 'CELENGAN EMAS',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: CeColors.gold,
                   letterSpacing: 2.5,
@@ -330,7 +330,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
               const Text(
                 'Lupa PIN',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: 25,
                   fontWeight: FontWeight.bold,
                   color: CeColors.text,
                 ),
@@ -342,7 +342,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
                     : _step == 1
                         ? 'Masukkan 6-digit kode OTP verifikasi'
                         : 'Buat 4-digit PIN keamanan baru Anda',
-                style: const TextStyle(fontSize: 12, color: CeColors.textMuted),
+                style: const TextStyle(fontSize: 13, color: CeColors.textMuted),
               ),
               const SizedBox(height: 20),
 
@@ -404,7 +404,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
           child: Text(
             '${index + 1}',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
               color: isActive ? CeColors.goldDark : CeColors.textMuted,
             ),
@@ -414,7 +414,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 11,
             color: isActive ? CeColors.gold : CeColors.textMuted,
             fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
           ),
@@ -455,7 +455,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
           const Text(
             'Nomor WhatsApp Terdaftar',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
               color: CeColors.textMuted,
             ),
@@ -473,7 +473,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
                 child: const Text(
                   '+62',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: CeColors.text,
                   ),
@@ -484,11 +484,11 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
                 child: TextField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
-                  style: const TextStyle(fontSize: 14, color: CeColors.text),
+                  style: const TextStyle(fontSize: 15, color: CeColors.text),
                   decoration: InputDecoration(
                     hintText: '812-3456-7890',
                     hintStyle:
-                        TextStyle(color: Colors.grey[600], fontSize: 14),
+                        TextStyle(color: Colors.grey[600], fontSize: 15),
                     filled: true,
                     fillColor: CeColors.cardDeep,
                     contentPadding: const EdgeInsets.symmetric(
@@ -508,7 +508,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
           const Text(
             'Alamat Email Terdaftar',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
               color: CeColors.textMuted,
             ),
@@ -517,12 +517,12 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            style: const TextStyle(fontSize: 14, color: CeColors.text),
+            style: const TextStyle(fontSize: 15, color: CeColors.text),
             decoration: InputDecoration(
               prefixIcon:
                   const Icon(Icons.email_outlined, color: CeColors.gold, size: 18),
               hintText: 'nama@email.com',
-              hintStyle: TextStyle(color: Colors.grey[600], fontSize: 14),
+              hintStyle: TextStyle(color: Colors.grey[600], fontSize: 15),
               filled: true,
               fillColor: CeColors.cardDeep,
               contentPadding:
@@ -566,7 +566,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected ? CeColors.gold : const Color(0xFFC6C6CA),
                 ),
@@ -584,7 +584,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
       children: [
         Text(
           'Kode OTP dikirim ke ${_otpTarget ?? _targetValue}',
-          style: const TextStyle(fontSize: 12, color: CeColors.textMuted),
+          style: const TextStyle(fontSize: 13, color: CeColors.textMuted),
         ),
         const SizedBox(height: 16),
         Row(
@@ -611,7 +611,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
           children: [
             const Text(
               'Tidak menerima kode?',
-              style: TextStyle(fontSize: 11, color: CeColors.textMuted),
+              style: TextStyle(fontSize: 12, color: CeColors.textMuted),
             ),
             TextButton(
               onPressed:
@@ -621,7 +621,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
                     ? 'Kirim Ulang (${_resendSeconds}s)'
                     : 'Kirim Ulang',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: _resendSeconds > 0 ? CeColors.textMuted : CeColors.gold,
                 ),
@@ -645,7 +645,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
         const Text(
           'PIN BARU (4-DIGIT)',
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.bold,
             color: CeColors.text,
             letterSpacing: 0.5,
@@ -674,7 +674,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
         const Text(
           'KONFIRMASI PIN BARU (4-DIGIT)',
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.bold,
             color: CeColors.text,
             letterSpacing: 0.5,
@@ -727,7 +727,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
         maxLength: 1,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         style: const TextStyle(
-          fontSize: 18,
+          fontSize: 19,
           fontWeight: FontWeight.bold,
           color: CeColors.text,
         ),
@@ -785,7 +785,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
             : Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
               ),

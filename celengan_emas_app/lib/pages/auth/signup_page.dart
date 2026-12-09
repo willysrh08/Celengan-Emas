@@ -81,7 +81,7 @@ class _SignUpPageState extends State<SignUpPage> {
       SnackBar(
         content: Text(
           message,
-          style: const TextStyle(color: Color(0xFFE3E2E5), fontSize: 12),
+          style: const TextStyle(color: Color(0xFFE3E2E5), fontSize: 13),
         ),
         backgroundColor: const Color(0xFF292A2C),
         behavior: SnackBarBehavior.floating,
@@ -381,7 +381,7 @@ class _SignUpPageState extends State<SignUpPage> {
               const Text(
                 'CELENGAN EMAS',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFFF2CA50),
                   letterSpacing: 3.5,
@@ -393,7 +393,7 @@ class _SignUpPageState extends State<SignUpPage> {
               const Text(
                 'Buat Akun Baru',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: 25,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFFE3E2E5),
                 ),
@@ -401,7 +401,7 @@ class _SignUpPageState extends State<SignUpPage> {
               const SizedBox(height: 4),
               const Text(
                 'Mulai simpanan & portofolio emas fisik Anda',
-                style: TextStyle(fontSize: 12, color: Color(0xFFC6C6CA)),
+                style: TextStyle(fontSize: 13, color: Color(0xFFC6C6CA)),
               ),
               const SizedBox(height: 24),
 
@@ -414,16 +414,16 @@ class _SignUpPageState extends State<SignUpPage> {
                     children: [
                       Icon(Icons.person, size: 14, color: Color(0xFFF2CA50)),
                       SizedBox(width: 6),
-                      Text('Nama Lengkap', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                      Text('Nama Lengkap', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
                     ],
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _nameController,
-                    style: const TextStyle(fontSize: 14, color: Color(0xFFE3E2E5)),
+                    style: const TextStyle(fontSize: 15, color: Color(0xFFE3E2E5)),
                     decoration: InputDecoration(
                       hintText: 'Contoh: Aqwila Pratama',
-                      hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 13),
+                      hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 14),
                       filled: true,
                       fillColor: const Color(0xFF1F2022),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -437,17 +437,17 @@ class _SignUpPageState extends State<SignUpPage> {
                     children: [
                       Icon(Icons.mail, size: 14, color: Color(0xFFF2CA50)),
                       SizedBox(width: 6),
-                      Text('Alamat Email', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                      Text('Alamat Email', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
                     ],
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    style: const TextStyle(fontSize: 14, color: Color(0xFFE3E2E5)),
+                    style: const TextStyle(fontSize: 15, color: Color(0xFFE3E2E5)),
                     decoration: InputDecoration(
                       hintText: 'Contoh: nama@email.com',
-                      hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 13),
+                      hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 14),
                       filled: true,
                       fillColor: const Color(0xFF1F2022),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -461,7 +461,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     children: [
                       Icon(Icons.chat, size: 14, color: Color(0xFFF2CA50)),
                       SizedBox(width: 6),
-                      Text('Nomor WhatsApp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                      Text('Nomor WhatsApp', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -473,17 +473,17 @@ class _SignUpPageState extends State<SignUpPage> {
                           color: const Color(0xFF292A2C),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Text('🇮🇩 +62', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                        child: const Text('🇮🇩 +62', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
-                          style: const TextStyle(fontSize: 14, color: Color(0xFFE3E2E5)),
+                          style: const TextStyle(fontSize: 15, color: Color(0xFFE3E2E5)),
                           decoration: InputDecoration(
                             hintText: '812-3456-7890',
-                            hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 13),
+                            hintStyle: const TextStyle(color: Color(0xFF99907C), fontSize: 14),
                             filled: true,
                             fillColor: const Color(0xFF1F2022),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -500,7 +500,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     children: [
                       Icon(Icons.send_to_mobile, size: 14, color: Color(0xFFF2CA50)),
                       SizedBox(width: 6),
-                      Text('Metode Pengiriman OTP', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                      Text('Metode Pengiriman OTP', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -527,7 +527,7 @@ class _SignUpPageState extends State<SignUpPage> {
                                 children: [
                                   const Icon(Icons.chat, size: 14, color: Color(0xFFF2CA50)),
                                   const SizedBox(width: 6),
-                                  Text('WhatsApp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _selectedOtpMethod == 'WhatsApp' ? const Color(0xFFF2CA50) : const Color(0xFFC6C6CA))),
+                                  Text('WhatsApp', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _selectedOtpMethod == 'WhatsApp' ? const Color(0xFFF2CA50) : const Color(0xFFC6C6CA))),
                                 ],
                               ),
                             ),
@@ -547,7 +547,7 @@ class _SignUpPageState extends State<SignUpPage> {
                                 children: [
                                   const Icon(Icons.mail, size: 14, color: Color(0xFFC6C6CA)),
                                   const SizedBox(width: 6),
-                                  Text('Email', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _selectedOtpMethod == 'Email' ? const Color(0xFFF2CA50) : const Color(0xFFC6C6CA))),
+                                  Text('Email', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: _selectedOtpMethod == 'Email' ? const Color(0xFFF2CA50) : const Color(0xFFC6C6CA))),
                                 ],
                               ),
                             ),
@@ -585,7 +585,7 @@ class _SignUpPageState extends State<SignUpPage> {
                             : _resendSeconds > 0
                                 ? 'Kirim Ulang OTP (${_resendSeconds}s)'
                                 : 'Kirim Kode OTP via $_selectedOtpMethod',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFF2CA50)),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFF2CA50)),
                       ),
                     ),
                   ),
@@ -599,7 +599,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         children: [
                           Icon(Icons.verified_user, size: 14, color: Color(0xFFF2CA50)),
                           SizedBox(width: 6),
-                          Text('Kode Verifikasi OTP', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                          Text('Kode Verifikasi OTP', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
                         ],
                       ),
                       TextButton(
@@ -607,7 +607,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         onPressed: (_isLoading || _isSendingOtp || _resendSeconds > 0) ? null : _handleSendOtp,
                         child: Text(
                           _resendSeconds > 0 ? 'Kirim Ulang (${_resendSeconds}s)' : 'Kirim Ulang',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFFF2CA50)),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFF2CA50)),
                         ),
                       ),
                     ],
@@ -631,7 +631,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         textAlign: TextAlign.center,
                         keyboardType: TextInputType.number,
                         maxLength: 1,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50)),
                         decoration: InputDecoration(
                           counterText: '',
                           hintText: '•',
@@ -650,7 +650,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     children: [
                       Icon(Icons.lock, size: 14, color: Color(0xFFF2CA50)),
                       SizedBox(width: 6),
-                      Text('PIN Keamanan (4 Digit)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                      Text('PIN Keamanan (4 Digit)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -675,7 +675,7 @@ class _SignUpPageState extends State<SignUpPage> {
                             textAlign: TextAlign.center,
                             keyboardType: TextInputType.number,
                             maxLength: 1,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50)),
+                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50)),
                             decoration: InputDecoration(
                               counterText: '',
                               filled: true,
@@ -693,7 +693,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   const Center(
                     child: Text(
                       'Dengan mendaftar, Anda menyetujui Ketentuan & Privasi',
-                      style: TextStyle(fontSize: 11, color: Color(0xFFC6C6CA)),
+                      style: TextStyle(fontSize: 12, color: Color(0xFFC6C6CA)),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -724,10 +724,10 @@ class _SignUpPageState extends State<SignUpPage> {
                                   ),
                                 ),
                                 SizedBox(width: 8),
-                                Text('Memproses...', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                Text('Memproses...', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                               ]
                             : const [
-                                Text('Buat Akun Sekarang', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                                Text('Buat Akun Sekarang', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                                 SizedBox(width: 8),
                                 Icon(Icons.arrow_forward, size: 16),
                               ],
@@ -741,10 +741,10 @@ class _SignUpPageState extends State<SignUpPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text('Sudah punya akun?', style: TextStyle(fontSize: 12, color: Color(0xFFC6C6CA))),
+                        const Text('Sudah punya akun?', style: TextStyle(fontSize: 13, color: Color(0xFFC6C6CA))),
                         TextButton(
                           onPressed: _goToLogin,
-                          child: const Text('Masuk →', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                          child: const Text('Masuk →', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
                         ),
                       ],
                     ),

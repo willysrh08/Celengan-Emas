@@ -136,11 +136,11 @@ class _KoleksiPageState extends State<KoleksiPage> {
         backgroundColor: CeColors.card,
         title: const Text(
           'Hapus aset emas?',
-          style: TextStyle(fontSize: 16, color: CeColors.text),
+          style: TextStyle(fontSize: 17, color: CeColors.text),
         ),
         content: Text(
           'Aset "${asset.name}" akan dihapus dan dicatat sebagai transaksi penjualan.',
-          style: const TextStyle(fontSize: 13, color: CeColors.textMuted),
+          style: const TextStyle(fontSize: 14, color: CeColors.textMuted),
         ),
         actions: [
           TextButton(
@@ -201,10 +201,10 @@ class _KoleksiPageState extends State<KoleksiPage> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TextField(
               onChanged: (v) => setState(() => _query = v),
-              style: const TextStyle(fontSize: 13, color: CeColors.text),
+              style: const TextStyle(fontSize: 14, color: CeColors.text),
               decoration: InputDecoration(
                 hintText: 'Cari emas, contoh: Antam 50g',
-                hintStyle: const TextStyle(fontSize: 13, color: Color(0x99D0C5AF)),
+                hintStyle: const TextStyle(fontSize: 14, color: Color(0x99D0C5AF)),
                 prefixIcon: const Icon(Icons.search, color: CeColors.textMuted, size: 20),
                 filled: true,
                 fillColor: CeColors.card,
@@ -233,7 +233,7 @@ class _KoleksiPageState extends State<KoleksiPage> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
               '${items.length} aset • ${formatGram(totalWeight)} gr • estimasi ${formatRupiah(totalValue)}',
-              style: const TextStyle(fontSize: 11, color: CeColors.textMuted),
+              style: const TextStyle(fontSize: 12, color: CeColors.textMuted),
             ),
           ),
           const SizedBox(height: 8),
@@ -245,7 +245,7 @@ class _KoleksiPageState extends State<KoleksiPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(_error!, style: const TextStyle(color: CeColors.textMuted, fontSize: 13)),
+                            Text(_error!, style: const TextStyle(color: CeColors.textMuted, fontSize: 14)),
                             const SizedBox(height: 8),
                             TextButton(
                               onPressed: _refresh,
@@ -256,7 +256,7 @@ class _KoleksiPageState extends State<KoleksiPage> {
                       )
                     : items.isEmpty
                         ? const Center(
-                            child: Text('Tidak ada emas yang cocok.', style: TextStyle(color: CeColors.textMuted, fontSize: 13)),
+                            child: Text('Tidak ada emas yang cocok.', style: TextStyle(color: CeColors.textMuted, fontSize: 14)),
                           )
                         : RefreshIndicator(
                             color: CeColors.gold,
@@ -293,9 +293,9 @@ class _KoleksiPageState extends State<KoleksiPage> {
               child: Container(width: 40, height: 4, decoration: BoxDecoration(color: CeColors.cardHigh, borderRadius: BorderRadius.circular(99))),
             ),
             const SizedBox(height: 16),
-            Text(a.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: CeColors.text)),
+            Text(a.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: CeColors.text)),
             const SizedBox(height: 6),
-            Text('${a.category} • ${a.pieces} keping', style: TextStyle(fontSize: 12, color: categoryColor(a.category))),
+            Text('${a.category} • ${a.pieces} keping', style: TextStyle(fontSize: 13, color: categoryColor(a.category))),
             const SizedBox(height: 16),
             _DetailRow('Total Berat', '${formatGram(weight)} gram'),
             _DetailRow('Harga Beli', formatRupiah(buy)),
@@ -376,11 +376,11 @@ class _AssetCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(asset.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.text)),
+                  Text(asset.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CeColors.text)),
                   const SizedBox(height: 2),
                   Text(
                     '${asset.pieces} keping • ${formatGram(asset.weight)} gr • ${asset.formattedPurchaseDate}',
-                    style: const TextStyle(fontSize: 11, color: CeColors.textMuted),
+                    style: const TextStyle(fontSize: 12, color: CeColors.textMuted),
                   ),
                 ],
               ),
@@ -388,9 +388,9 @@ class _AssetCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(formatRupiah(asset.purchasePrice), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: CeColors.gold)),
+                Text(formatRupiah(asset.purchasePrice), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CeColors.gold)),
                 const SizedBox(height: 2),
-                Text(category, style: TextStyle(fontSize: 10, color: categoryColor(category))),
+                Text(category, style: TextStyle(fontSize: 11, color: categoryColor(category))),
               ],
             ),
           ],
@@ -414,8 +414,8 @@ class _DetailRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: CeColors.textMuted)),
-          Text(value, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: valueColor)),
+          Text(label, style: const TextStyle(fontSize: 13, color: CeColors.textMuted)),
+          Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: valueColor)),
         ],
       ),
     );

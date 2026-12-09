@@ -50,7 +50,7 @@ class _WelcomePageState extends State<WelcomePage> {
           builder: (context, viewport) {
             final bool isCompact = viewport.maxWidth < 360;
             final double logoSize = isCompact ? 96 : 112; // Figma: 112 px
-            final double headlineSize = isCompact ? 22 : 24; // Figma: 24 px
+            final double headlineSize = isCompact ? 23 : 25; // Figma: 24 px
 
             return Stack(
               children: [
@@ -132,7 +132,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                   'Pencatat portofolio emas & perhiasan fisik Anda.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: 15,
                                     color: _secondary,
                                     height: 1.45,
                                   ),
@@ -179,7 +179,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                       Text(
                                         'Masuk ke Akun',
                                         style: TextStyle(
-                                          fontSize: 14,
+                                          fontSize: 15,
                                           fontWeight: FontWeight.bold,
                                           letterSpacing: 0.2,
                                         ),
@@ -220,7 +220,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                   child: const Text(
                                     'Buat Akun Baru',
                                     style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -253,7 +253,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                     Text(
                                       'Cek Harga Emas Hari Ini',
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w600,
                                         color: _primary,
                                       ),
@@ -347,7 +347,7 @@ class _WelcomePageState extends State<WelcomePage> {
           child: Text(
             'CELENGAN EMAS',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 3.5,
               color: _primary,
@@ -381,7 +381,7 @@ class _WelcomePageState extends State<WelcomePage> {
             maxLines: 2,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: Color(0x99C6C6CA),
               letterSpacing: 0.2,
             ),

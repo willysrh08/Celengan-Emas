@@ -261,17 +261,17 @@ class _HomeScreenState extends State<HomeScreen> {
               Container(
                 width: 40, height: 40,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF292A2C).withValues(alpha: 0.6)),
-                child: const Center(child: Text('🪙', style: TextStyle(fontSize: 20))),
+                child: const Center(child: Text('🪙', style: TextStyle(fontSize: 21))),
               ),
               const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Row(children: [
-                    const Text('Halo, ', style: TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
-                    Text(_userName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
+                    const Text('Halo, ', style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
+                    Text(_userName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
                   ]),
-                  const Text('Celengan Emas', style: TextStyle(fontSize: 10, color: Color(0xFFF2CA50), fontWeight: FontWeight.w500)),
+                  const Text('Celengan Emas', style: TextStyle(fontSize: 11, color: Color(0xFFF2CA50), fontWeight: FontWeight.w500)),
                 ],
               ),
             ],
@@ -360,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: Color(0xFFD0C5AF)),
+                style: const TextStyle(fontSize: 14, color: Color(0xFFD0C5AF)),
               ),
               const SizedBox(height: 12),
               ElevatedButton(
@@ -417,7 +417,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Total Estimasi Nilai Emas', style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
+                      const Text('Total Estimasi Nilai Emas', style: TextStyle(fontSize: 13, color: Color(0xFFD0C5AF))),
                       IconButton(
                         padding: EdgeInsets.zero, constraints: const BoxConstraints(),
                         icon: Icon(_isBalanceHidden ? Icons.visibility_off : Icons.visibility, color: const Color(0xFFD0C5AF), size: 20),
@@ -428,7 +428,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 8),
                   Text(
                     _isBalanceHidden ? 'Rp ••••••••••' : formatRupiah(totalValue),
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFFE3E2E5), letterSpacing: -0.5),
+                    style: const TextStyle(fontSize: 29, fontWeight: FontWeight.w800, color: Color(0xFFE3E2E5), letterSpacing: -0.5),
                   ),
                   const SizedBox(height: 16),
                   Container(
@@ -451,11 +451,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 _isBalanceHidden ? '••••' : _formatCompactProfit(estimatedProfit),
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: profitColor),
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: profitColor),
                               ),
                               Text(
                                 '(${profitPercent >= 0 ? '+' : ''}${profitPercent.toStringAsFixed(1)}%)',
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: profitColor),
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: profitColor),
                               ),
                             ],
                           ),
@@ -479,17 +479,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
                       const SizedBox(width: 8),
-                      const Text('Harga Toko Hari Ini', style: TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
+                      const Text('Harga Toko Hari Ini', style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
                     ],
                   ),
                   Row(
                     children: [
-                      Text('24K: ${formatRupiah(price24k).replaceFirst('Rp ', 'Rp')}/g', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                      Text('24K: ${formatRupiah(price24k).replaceFirst('Rp ', 'Rp')}/g', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
                       const SizedBox(width: 8),
                       Text(
                         '${priceChange >= 0 ? '▲' : '▼'} ${priceChange.abs().toStringAsFixed(1)}%',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: priceChange >= 0 ? const Color(0xFF34D399) : CeColors.red,
                         ),
@@ -516,7 +516,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: const [
                       Icon(Icons.add_circle, size: 20),
                       SizedBox(width: 8),
-                      Text('Catat Aset Emas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                      Text('Catat Aset Emas', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -548,8 +548,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('KOMPOSISI PORTOFOLIO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5)),
-                      Text('Total ${formatGram(totalWeight)} gr', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                      const Text('KOMPOSISI PORTOFOLIO', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5)),
+                      Text('Total ${formatGram(totalWeight)} gr', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -594,13 +594,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(children: const [
                   Icon(Icons.history, color: Color(0xFFF2CA50), size: 18),
                   SizedBox(width: 6),
-                  Text('ASET TERAKHIR DITAMBAHKAN', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5)),
+                  Text('ASET TERAKHIR DITAMBAHKAN', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5)),
                 ]),
                 TextButton(
                   style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
                   onPressed: () => setState(() => _currentIndex = 1),
                   child: Row(children: const [
-                    Text('Lihat Semua', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF2CA50))),
+                    Text('Lihat Semua', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFF2CA50))),
                     Icon(Icons.arrow_forward, size: 14, color: Color(0xFFF2CA50)),
                   ]),
                 ),
@@ -616,7 +616,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: const Text(
                   'Belum ada aset emas tercatat. Ketuk "Catat Aset Emas" untuk menambah.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF)),
+                  style: TextStyle(fontSize: 13, color: Color(0xFFD0C5AF)),
                 ),
               )
             else
@@ -646,9 +646,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(item.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5)), overflow: TextOverflow.ellipsis),
+                                    Text(item.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5)), overflow: TextOverflow.ellipsis),
                                     const SizedBox(height: 2),
-                                    Text('${formatGram(item.weight)} gr • ${item.displayLocation}', style: const TextStyle(fontSize: 11, color: Color(0xFFD0C5AF)), overflow: TextOverflow.ellipsis),
+                                    Text('${formatGram(item.weight)} gr • ${item.displayLocation}', style: const TextStyle(fontSize: 12, color: Color(0xFFD0C5AF)), overflow: TextOverflow.ellipsis),
                                   ],
                                 ),
                               ),
@@ -656,7 +656,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(formatRupiah(item.purchasePrice.round()), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                        Text(formatRupiah(item.purchasePrice.round()), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
                       ],
                     ),
                   );
@@ -690,8 +690,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(title, style: const TextStyle(fontSize: 10, color: Color(0xFFD0C5AF))),
-                    if (badge != null) Text(badge, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                    Text(title, style: const TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
+                    if (badge != null) Text(badge, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
                   ],
                 ),
                 customContent ?? Column(
@@ -699,9 +699,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Text(value ?? '', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
+                        Text(value ?? '', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5))),
                         const SizedBox(width: 2),
-                        Text(unit ?? '', style: const TextStyle(fontSize: 11, color: Color(0xFFD0C5AF))),
+                        Text(unit ?? '', style: const TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
                       ],
                     ),
                   ],
@@ -727,7 +727,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       onPressed: onPressed ?? () {},
       icon: Icon(icon, color: const Color(0xFFF2CA50), size: 18),
-      label: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+      label: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
     );
   }
 
@@ -741,7 +741,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Icon(icon, size: 22, color: color),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 9, fontWeight: isSelected ? FontWeight.bold : FontWeight.w500, color: color)),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: isSelected ? FontWeight.bold : FontWeight.w500, color: color)),
           if (isSelected)
             Container(margin: const EdgeInsets.only(top: 2), width: 4, height: 4, decoration: const BoxDecoration(color: Color(0xFFF2CA50), shape: BoxShape.circle)),
         ],
@@ -765,8 +765,8 @@ class _CompositionLegend extends StatelessWidget {
       children: [
         CircleAvatar(radius: 4, backgroundColor: color),
         const SizedBox(width: 6),
-        Text(title, style: const TextStyle(fontSize: 11, color: Color(0xFFE3E2E5))),
-        Text(percentage, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textColor)),
+        Text(title, style: const TextStyle(fontSize: 12, color: Color(0xFFE3E2E5))),
+        Text(percentage, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textColor)),
       ],
     );
   }
