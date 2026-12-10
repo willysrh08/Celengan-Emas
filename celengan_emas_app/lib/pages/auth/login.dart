@@ -319,7 +319,14 @@ class _LoginPageState extends State<LoginPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: const [
-                              Text('Nomor WhatsApp Terdaftar', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF))),
+                              Expanded(
+                                child: Text(
+                                  'Nomor WhatsApp Terdaftar',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFD0C5AF)),
+                                ),
+                              ),
+                              SizedBox(width: 8),
                               Text('Aktif', style: TextStyle(fontSize: 11, color: Color(0xFFF2CA50), letterSpacing: 0.5)),
                             ],
                           ),
@@ -405,16 +412,23 @@ class _LoginPageState extends State<LoginPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Row(
-                                children: const [
-                                  Icon(Icons.lock, color: Color(0xFFF2CA50), size: 16),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'PIN KEAMANAN (4-DIGIT)',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5),
-                                  ),
-                                ],
+                              Flexible(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Icon(Icons.lock, color: Color(0xFFF2CA50), size: 16),
+                                    SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        'PIN KEAMANAN (4-DIGIT)',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFE3E2E5), letterSpacing: 0.5),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               TextButton(
                                 style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
                                 onPressed: _handleForgotPin,
@@ -484,7 +498,13 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text('Belum punya akun?', style: TextStyle(fontSize: 13, color: Color(0xFFD0C5AF))),
+                        const Flexible(
+                          child: Text(
+                            'Belum punya akun?',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13, color: Color(0xFFD0C5AF)),
+                          ),
+                        ),
                         TextButton(
                           onPressed: () {
                             Navigator.of(context).pushReplacement(

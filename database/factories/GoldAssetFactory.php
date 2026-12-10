@@ -22,8 +22,14 @@ class GoldAssetFactory extends Factory
 
         return [
             'user_id' => User::factory(),
-            'name' => fake()->randomElement(['Antam CertiCard 10g', 'Batangan UBS Gold 5g', 'Gelang Figaro 15g', 'Tabungan Emas']),
-            'category' => fake()->randomElement(['Logam Mulia', 'Perhiasan', 'Tabungan']),
+            'name' => fake()->randomElement([
+                'Antam CertiCard 10g',
+                'Galeri 24 5g',
+                'UBS Gold 5g',
+                'MiniGold 1g',
+                'Lotus Archi 10g',
+            ]),
+            'category' => fake()->randomElement(GoldAsset::CATEGORIES),
             'weight' => $weight,
             'pieces' => fake()->numberBetween(1, 5),
             'purchase_price' => round($weight * 1300000, 2),

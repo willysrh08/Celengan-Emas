@@ -4,13 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\OtpDeliveryFailedException;
 use App\Exceptions\OtpResendThrottledException;
+use App\Http\Requests\ChangePinRequest;
 use App\Http\Requests\DeleteAccountRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\ResetPinRequest;
 use App\Http\Requests\SendForgotPinOtpRequest;
 use App\Http\Requests\SendOtpRequest;
+use App\Http\Requests\UpdateNotificationPreferenceRequest;
 use App\Http\Requests\UpdateProfileRequest;
+use App\Http\Requests\UpdateTargetRequest;
 use App\Http\Requests\UploadAvatarRequest;
 use App\Http\Requests\VerifyOtpRequest;
 use App\Models\OtpCode;
@@ -294,6 +297,76 @@ class AuthController extends Controller
         ]);
     }
 
+    public function updateTarget(UpdateTargetRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $targetGrams = round((float) $request->validated('target_grams'), 4);
+
+        $user->forceFill([
+            'target_grams' => $targetGrams,
+        ])->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Target tabungan emas berhasil diperbarui.',
+            'data' => [
+                'user' => $this->userPayload($user->fresh()),
+            ],
+        ]);
+    }
+
+    public function changePin(ChangePinRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validated();
+
+        if (! Hash::check('CelenganEmas-'.$validated['current_pin'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_pin' => ['PIN saat ini yang dimasukkan tidak benar.'],
+            ]);
+        }
+
+        $currentTokenId = $user->currentAccessToken()?->id;
+
+        DB::transaction(function () use ($user, $validated, $currentTokenId): void {
+            $user->forceFill([
+                'password' => 'CelenganEmas-'.$validated['new_pin'],
+            ])->save();
+
+            $tokensQuery = $user->tokens();
+            if ($currentTokenId !== null) {
+                $tokensQuery->where('id', '!=', $currentTokenId);
+            }
+            $tokensQuery->delete();
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'PIN keamanan berhasil diperbarui.',
+        ]);
+    }
+
+    public function updateNotificationPreference(UpdateNotificationPreferenceRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $enabled = (bool) $request->validated('price_alert_enabled');
+
+        $user->forceFill([
+            'price_alert_enabled' => $enabled,
+        ])->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Preferensi notifikasi harga emas berhasil diperbarui.',
+            'data' => [
+                'user' => $this->userPayload($user->fresh()),
+            ],
+        ]);
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
@@ -331,6 +404,12 @@ class AuthController extends Controller
 
             if (is_string($user->avatar_url) && $user->avatar_url !== '') {
                 Storage::disk('public')->delete($user->avatar_url);
+            }
+
+            foreach ($user->goldCertificates()->get() as $certificate) {
+                if (is_string($certificate->file_path) && $certificate->file_path !== '') {
+                    Storage::disk('public')->delete($certificate->file_path);
+                }
             }
 
             $user->tokens()->delete();
@@ -386,7 +465,7 @@ class AuthController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, email: string, phone: ?string, avatar_url: ?string, email_verified_at: ?string}
+     * @return array{id: int, name: string, email: string, phone: ?string, avatar_url: ?string, target_grams: float, price_alert_enabled: bool, email_verified_at: ?string}
      */
     private function userPayload(User $user): array
     {
@@ -396,6 +475,8 @@ class AuthController extends Controller
             'email' => $user->email,
             'phone' => $user->phone,
             'avatar_url' => $user->avatarPublicUrl(),
+            'target_grams' => (float) ($user->target_grams ?? 10.0),
+            'price_alert_enabled' => (bool) ($user->price_alert_enabled ?? true),
             'email_verified_at' => $user->email_verified_at?->toIso8601String(),
         ];
     }

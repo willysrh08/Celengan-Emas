@@ -38,15 +38,15 @@ class GoldAssetApiTest extends TestCase
         GoldAsset::factory()->create([
             'user_id' => $user->id,
             'name' => 'Antam 10g',
-            'category' => 'Logam Mulia',
+            'category' => 'PT Aneka Tambang Tbk (ANTAM)',
             'weight' => 10.0,
             'pieces' => 1,
             'purchase_price' => 13000000,
         ]);
         GoldAsset::factory()->create([
             'user_id' => $user->id,
-            'name' => 'Gelang Emas 10g',
-            'category' => 'Perhiasan',
+            'name' => 'UBS Gold 10g',
+            'category' => 'UBS Gold',
             'weight' => 10.0,
             'pieces' => 1,
             'purchase_price' => 12000000,
@@ -68,9 +68,11 @@ class GoldAssetApiTest extends TestCase
             ->assertJsonPath('data.estimated_profit', 1400000)
             ->assertJsonCount(2, 'data.assets');
 
-        $this->assertSame(50.0, (float) $response->json('data.composition.Logam Mulia.percentage'));
-        $this->assertSame(50.0, (float) $response->json('data.composition.Perhiasan.percentage'));
-        $this->assertSame(0.0, (float) $response->json('data.composition.Tabungan.percentage'));
+        $this->assertSame(50.0, (float) $response->json('data.composition.PT Aneka Tambang Tbk (ANTAM).percentage'));
+        $this->assertSame(0.0, (float) $response->json('data.composition.Galeri 24.percentage'));
+        $this->assertSame(50.0, (float) $response->json('data.composition.UBS Gold.percentage'));
+        $this->assertSame(0.0, (float) $response->json('data.composition.King Halim & MiniGold.percentage'));
+        $this->assertSame(0.0, (float) $response->json('data.composition.Lotus Archi.percentage'));
     }
 
     public function test_store_creates_gold_asset_and_records_purchase_transaction(): void
@@ -79,7 +81,7 @@ class GoldAssetApiTest extends TestCase
 
         $response = $this->actingAs($user)->postJson('/api/gold-assets', [
             'name' => 'Antam CertiCard 50g',
-            'category' => 'Logam Mulia',
+            'category' => 'PT Aneka Tambang Tbk (ANTAM)',
             'weight' => 50,
             'pieces' => 2,
             'purchase_price' => 66000000,
@@ -100,7 +102,7 @@ class GoldAssetApiTest extends TestCase
             'id' => $assetId,
             'user_id' => $user->id,
             'name' => 'Antam CertiCard 50g',
-            'category' => 'Logam Mulia',
+            'category' => 'PT Aneka Tambang Tbk (ANTAM)',
             'pieces' => 2,
         ]);
 
@@ -142,21 +144,21 @@ class GoldAssetApiTest extends TestCase
         $user = User::factory()->create();
         $asset = GoldAsset::factory()->create([
             'user_id' => $user->id,
-            'name' => 'Tabungan Emas',
-            'category' => 'Tabungan',
+            'name' => 'Galeri 24 10g',
+            'category' => 'Galeri 24',
             'weight' => 10.0,
             'pieces' => 1,
             'purchase_price' => 13000000,
         ]);
 
         $increaseResponse = $this->actingAs($user)->putJson("/api/gold-assets/{$asset->id}", [
-            'name' => 'Tabungan Emas',
-            'category' => 'Tabungan',
+            'name' => 'Galeri 24 10g',
+            'category' => 'Galeri 24',
             'weight' => 15.0,
             'pieces' => 1,
             'purchase_price' => 19600000,
             'purchase_date' => '2026-05-01',
-            'location' => 'Digital',
+            'location' => 'Brankas Toko',
             'serial' => '-',
         ]);
 
@@ -172,8 +174,8 @@ class GoldAssetApiTest extends TestCase
         ]);
 
         $decreaseResponse = $this->actingAs($user)->putJson("/api/gold-assets/{$asset->id}", [
-            'name' => 'Tabungan Emas',
-            'category' => 'Tabungan',
+            'name' => 'Galeri 24 10g',
+            'category' => 'Galeri 24',
             'weight' => 12.0,
             'pieces' => 1,
             'purchase_price' => 15600000,
@@ -233,7 +235,7 @@ class GoldAssetApiTest extends TestCase
         $this->actingAs($otherUser)
             ->putJson("/api/gold-assets/{$asset->id}", [
                 'name' => 'Hack',
-                'category' => 'Logam Mulia',
+                'category' => 'PT Aneka Tambang Tbk (ANTAM)',
                 'weight' => 1,
                 'purchase_price' => 1000,
             ])
@@ -244,5 +246,20 @@ class GoldAssetApiTest extends TestCase
             ->assertForbidden();
 
         $this->assertModelExists($asset);
+    }
+
+    public function test_store_rejects_removed_legacy_categories(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (['Logam Mulia', 'Emas Batangan', 'Perhiasan', 'Tabungan', 'Tabungan Emas'] as $legacyCategory) {
+            $this->actingAs($user)->postJson('/api/gold-assets', [
+                'name' => 'Aset Lama',
+                'category' => $legacyCategory,
+                'weight' => 5,
+                'purchase_price' => 6500000,
+            ])->assertUnprocessable()
+                ->assertJsonValidationErrors('category');
+        }
     }
 }

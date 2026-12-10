@@ -7,11 +7,25 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class GoldAsset extends Model
 {
     /** @use HasFactory<GoldAssetFactory> */
     use HasFactory;
+
+    /**
+     * Supported gold bullion brand categories.
+     *
+     * @var list<string>
+     */
+    public const CATEGORIES = [
+        'PT Aneka Tambang Tbk (ANTAM)',
+        'Galeri 24',
+        'UBS Gold',
+        'King Halim & MiniGold',
+        'Lotus Archi',
+    ];
 
     /**
      * @var list<string>
@@ -49,5 +63,10 @@ class GoldAsset extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(GoldTransaction::class);
+    }
+
+    public function certificate(): HasOne
+    {
+        return $this->hasOne(GoldCertificate::class);
     }
 }

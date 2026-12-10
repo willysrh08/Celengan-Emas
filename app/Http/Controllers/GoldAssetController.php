@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreGoldAssetRequest;
 use App\Http\Requests\UpdateGoldAssetRequest;
 use App\Models\GoldAsset;
+use App\Models\GoldCertificate;
 use App\Models\GoldTransaction;
 use App\Models\User;
 use App\Services\GoldPriceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 class GoldAssetController extends Controller
 {
@@ -39,7 +42,7 @@ class GoldAssetController extends Controller
             : 0.0;
 
         $composition = [];
-        foreach (['Logam Mulia', 'Perhiasan', 'Tabungan'] as $category) {
+        foreach (GoldAsset::CATEGORIES as $category) {
             $categoryWeight = round((float) ($categoryTotals->get($category)->total_weight ?? 0), 2);
             $composition[$category] = [
                 'weight' => $categoryWeight,
@@ -51,6 +54,7 @@ class GoldAssetController extends Controller
         $searchFilter = $request->string('search')->trim()->toString();
 
         $filteredAssets = $user->goldAssets()
+            ->with('certificate')
             ->when(
                 $categoryFilter !== '' && $categoryFilter !== 'Semua',
                 fn ($query) => $query->where('category', $categoryFilter),
@@ -93,7 +97,14 @@ class GoldAssetController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        $asset = DB::transaction(function () use ($user, $validated): GoldAsset {
+        $certificateFileData = null;
+        if ($request->hasFile('certificate_file')) {
+            /** @var UploadedFile $file */
+            $file = $request->file('certificate_file');
+            $certificateFileData = GoldCertificateController::storeCertificateFile($file);
+        }
+
+        $asset = DB::transaction(function () use ($user, $validated, $certificateFileData): GoldAsset {
             $asset = $user->goldAssets()->create([
                 'name' => $validated['name'],
                 'category' => $validated['category'],
@@ -115,8 +126,26 @@ class GoldAssetController extends Controller
                 'transaction_date' => $asset->purchase_date ?? now()->toDateString(),
             ]);
 
+            if ($certificateFileData !== null) {
+                $user->goldCertificates()->create([
+                    'gold_asset_id' => $asset->id,
+                    'title' => $asset->name,
+                    'issuer' => $validated['certificate_issuer'] ?? null,
+                    'serial_number' => $validated['certificate_serial_number']
+                        ?? $asset->serial
+                        ?? '-',
+                    'weight' => $asset->weight,
+                    'notes' => $validated['certificate_notes'] ?? null,
+                    'file_path' => $certificateFileData['file_path'],
+                    'file_type' => $certificateFileData['file_type'],
+                    'original_filename' => $certificateFileData['original_filename'],
+                ]);
+            }
+
             return $asset;
         });
+
+        $asset->load('certificate');
 
         return response()->json([
             'success' => true,
@@ -140,7 +169,23 @@ class GoldAssetController extends Controller
         $validated = $request->validated();
         $latestPrice = $goldPriceService->latest();
 
-        $updatedAsset = DB::transaction(function () use ($goldAsset, $validated, $latestPrice): GoldAsset {
+        $certificateFileData = null;
+        if ($request->hasFile('certificate_file')) {
+            /** @var UploadedFile $file */
+            $file = $request->file('certificate_file');
+            $certificateFileData = GoldCertificateController::storeCertificateFile($file);
+        }
+
+        $filesToDelete = [];
+
+        $updatedAsset = DB::transaction(function () use (
+            $goldAsset,
+            $validated,
+            $latestPrice,
+            $request,
+            $certificateFileData,
+            &$filesToDelete,
+        ): GoldAsset {
             $oldWeight = (float) $goldAsset->weight;
             $oldPurchasePrice = (float) $goldAsset->purchase_price;
 
@@ -185,8 +230,59 @@ class GoldAssetController extends Controller
                 ]);
             }
 
-            return $goldAsset->fresh();
+            $existingCertificate = $goldAsset->certificate()->first();
+
+            if ($request->boolean('remove_certificate') && $existingCertificate !== null) {
+                if (is_string($existingCertificate->file_path) && $existingCertificate->file_path !== '') {
+                    $filesToDelete[] = $existingCertificate->file_path;
+                }
+                $existingCertificate->delete();
+            } elseif ($existingCertificate !== null) {
+                $certUpdate = [
+                    'title' => $goldAsset->name,
+                    'weight' => $goldAsset->weight,
+                ];
+
+                if (array_key_exists('certificate_issuer', $validated)) {
+                    $certUpdate['issuer'] = $validated['certificate_issuer'];
+                }
+                if (array_key_exists('certificate_serial_number', $validated) && filled($validated['certificate_serial_number'])) {
+                    $certUpdate['serial_number'] = $validated['certificate_serial_number'];
+                }
+                if (array_key_exists('certificate_notes', $validated)) {
+                    $certUpdate['notes'] = $validated['certificate_notes'];
+                }
+                if ($certificateFileData !== null) {
+                    if (is_string($existingCertificate->file_path) && $existingCertificate->file_path !== '') {
+                        $filesToDelete[] = $existingCertificate->file_path;
+                    }
+                    $certUpdate = [...$certUpdate, ...$certificateFileData];
+                }
+
+                $existingCertificate->update($certUpdate);
+            } elseif ($certificateFileData !== null) {
+                GoldCertificate::create([
+                    'user_id' => $goldAsset->user_id,
+                    'gold_asset_id' => $goldAsset->id,
+                    'title' => $goldAsset->name,
+                    'issuer' => $validated['certificate_issuer'] ?? null,
+                    'serial_number' => $validated['certificate_serial_number']
+                        ?? $goldAsset->serial
+                        ?? '-',
+                    'weight' => $goldAsset->weight,
+                    'notes' => $validated['certificate_notes'] ?? null,
+                    'file_path' => $certificateFileData['file_path'],
+                    'file_type' => $certificateFileData['file_type'],
+                    'original_filename' => $certificateFileData['original_filename'],
+                ]);
+            }
+
+            return $goldAsset->fresh('certificate');
         });
+
+        foreach ($filesToDelete as $oldPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
 
         return response()->json([
             'success' => true,
@@ -236,7 +332,8 @@ class GoldAssetController extends Controller
      *   purchase_price: float,
      *   purchase_date: ?string,
      *   location: ?string,
-     *   serial: ?string
+     *   serial: ?string,
+     *   certificate: ?array<string, mixed>
      * }
      */
     private function assetPayload(GoldAsset $asset): array
@@ -251,6 +348,9 @@ class GoldAssetController extends Controller
             'purchase_date' => $asset->purchase_date?->toDateString(),
             'location' => $asset->location,
             'serial' => $asset->serial,
+            'certificate' => $asset->relationLoaded('certificate') && $asset->certificate !== null
+                ? GoldCertificateController::payload($asset->certificate)
+                : null,
         ];
     }
 }

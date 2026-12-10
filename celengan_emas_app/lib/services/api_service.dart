@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/gold_certificate.dart';
+import '../models/user_notification.dart';
+
 /// Hasil pengiriman kode OTP dari server.
 class OtpSendResult {
   const OtpSendResult({
@@ -273,6 +276,208 @@ class ApiService {
 
   /// Mengunggah foto profil baru (POST /api/user/avatar) via multipart/form-data.
   static Future<Map<String, dynamic>> uploadAvatar(File imageFile) async {
+    final decoded = await sendMultipart(
+      '/user/avatar',
+      fileField: 'avatar',
+      file: imageFile,
+    );
+    return _extractUser(decoded);
+  }
+
+  /// Menghapus foto profil pengguna (DELETE /api/user/avatar).
+  static Future<Map<String, dynamic>> deleteAvatar() async {
+    final decoded = await deleteJson('/user/avatar');
+    return _extractUser(decoded);
+  }
+
+  /// Memperbarui target tabungan emas (gram) pengguna (PUT /api/user/target).
+  static Future<Map<String, dynamic>> updateTargetGrams(
+    double targetGrams,
+  ) async {
+    final payload = await putJson('/user/target', <String, dynamic>{
+      'target_grams': targetGrams,
+    });
+    return _extractUser(payload);
+  }
+
+  /// Mengubah PIN keamanan akun (PUT /api/user/change-pin).
+  static Future<String> changePin({
+    required String currentPin,
+    required String newPin,
+    required String newPinConfirmation,
+  }) async {
+    final payload = await putJson('/user/change-pin', <String, dynamic>{
+      'current_pin': currentPin,
+      'new_pin': newPin,
+      'new_pin_confirmation': newPinConfirmation,
+    });
+    return payload['message'] is String
+        ? payload['message'] as String
+        : 'PIN keamanan berhasil diperbarui.';
+  }
+
+  /// Memperbarui preferensi notifikasi harga emas (PUT /api/user/notification-preference).
+  static Future<Map<String, dynamic>> updateNotificationPreference(
+    bool enabled,
+  ) async {
+    final payload = await putJson(
+      '/user/notification-preference',
+      <String, dynamic>{'price_alert_enabled': enabled},
+    );
+    return _extractUser(payload);
+  }
+
+  /// Memuat daftar notifikasi pengguna (GET /api/notifications).
+  static Future<UserNotificationFeed> fetchNotifications() async {
+    final payload = await getJson('/notifications');
+    final data = payload['data'];
+    if (data is! Map) {
+      throw const ApiException('Data notifikasi tidak valid.');
+    }
+    return UserNotificationFeed.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  /// Menandai 1 notifikasi sudah dibaca (PATCH /api/notifications/{id}/read).
+  static Future<void> markNotificationRead(int id) async {
+    await patchJson('/notifications/$id/read');
+  }
+
+  /// Menandai semua notifikasi sudah dibaca (PATCH /api/notifications/read-all).
+  static Future<void> markAllNotificationsRead() async {
+    await patchJson('/notifications/read-all');
+  }
+
+  /// Menghapus 1 notifikasi (DELETE /api/notifications/{id}).
+  static Future<void> deleteNotification(int id) async {
+    await deleteJson('/notifications/$id');
+  }
+
+  /// Menghapus semua notifikasi milik pengguna (DELETE /api/notifications).
+  static Future<void> clearAllNotifications() async {
+    await deleteJson('/notifications');
+  }
+
+  /// Memuat daftar sertifikat emas pengguna dengan pencarian opsional.
+  static Future<List<GoldCertificate>> fetchCertificates({
+    String? search,
+  }) async {
+    final query = <String, String>{};
+    if (search != null && search.trim().isNotEmpty) {
+      query['search'] = search.trim();
+    }
+    final payload = await getJson(
+      '/certificates',
+      queryParameters: query.isEmpty ? null : query,
+    );
+    final data = payload['data'];
+    final rawList = data is Map ? data['certificates'] : null;
+    if (rawList is! List) {
+      throw const ApiException('Data sertifikat tidak valid.');
+    }
+    return rawList
+        .whereType<Map>()
+        .map(
+          (item) => GoldCertificate.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+  }
+
+  /// Menyimpan sertifikat baru beserta file lampiran (PDF/JPG/PNG).
+  static Future<GoldCertificate> createCertificate({
+    required String title,
+    String? issuer,
+    required String serialNumber,
+    double? weight,
+    String? notes,
+    int? goldAssetId,
+    required File file,
+  }) async {
+    final fields = <String, String>{
+      'title': title.trim(),
+      'serial_number': serialNumber.trim(),
+      if (issuer != null && issuer.trim().isNotEmpty) 'issuer': issuer.trim(),
+      if (weight != null && weight > 0) 'weight': weight.toString(),
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      if (goldAssetId != null) 'gold_asset_id': goldAssetId.toString(),
+    };
+
+    final payload = await sendMultipart(
+      '/certificates',
+      fields: fields,
+      fileField: 'file',
+      file: file,
+    );
+    return _extractCertificate(payload);
+  }
+
+  /// Memperbarui metadata dan/atau file lampiran sertifikat yang sudah ada.
+  static Future<GoldCertificate> updateCertificate({
+    required int id,
+    required String title,
+    String? issuer,
+    required String serialNumber,
+    double? weight,
+    String? notes,
+    int? goldAssetId,
+    File? file,
+  }) async {
+    final fields = <String, String>{
+      '_method': 'PUT',
+      'title': title.trim(),
+      'serial_number': serialNumber.trim(),
+      'issuer': issuer?.trim() ?? '',
+      'notes': notes?.trim() ?? '',
+      'gold_asset_id': goldAssetId != null ? goldAssetId.toString() : '',
+      if (weight != null && weight > 0) 'weight': weight.toString(),
+    };
+
+    final Map<String, dynamic> payload;
+    if (file != null) {
+      payload = await sendMultipart(
+        '/certificates/$id',
+        fields: fields,
+        fileField: 'file',
+        file: file,
+      );
+    } else {
+      payload = await postJson('/certificates/$id', <String, dynamic>{
+        '_method': 'PUT',
+        'title': title.trim(),
+        'serial_number': serialNumber.trim(),
+        'issuer': issuer != null && issuer.trim().isNotEmpty
+            ? issuer.trim()
+            : null,
+        'notes': notes != null && notes.trim().isNotEmpty ? notes.trim() : null,
+        'gold_asset_id': goldAssetId,
+        if (weight != null && weight > 0) 'weight': weight,
+      });
+    }
+
+    return _extractCertificate(payload);
+  }
+
+  /// Menghapus sertifikat beserta file fisiknya dari server.
+  static Future<void> deleteCertificate(int id) async {
+    await deleteJson('/certificates/$id');
+  }
+
+  static GoldCertificate _extractCertificate(Map<String, dynamic> payload) {
+    final data = payload['data'];
+    final certMap =
+        data is Map && data['certificate'] is Map ? data['certificate'] : data;
+    if (certMap is! Map) {
+      throw const ApiException('Format data sertifikat tidak dikenali.');
+    }
+    return GoldCertificate.fromJson(Map<String, dynamic>.from(certMap));
+  }
+
+  /// Mengirim request `multipart/form-data` terautentikasi dengan file opsional.
+  static Future<Map<String, dynamic>> sendMultipart(
+    String path, {
+    Map<String, String>? fields,
+    String? fileField,
+    File? file,
+  }) async {
     final token = await readToken();
     if (token == null || token.isEmpty) {
       throw const ApiException('Kamu belum login.');
@@ -280,13 +485,19 @@ class ApiService {
 
     final request = http.MultipartRequest(
       'POST',
-      Uri.parse('$baseUrl/user/avatar'),
+      Uri.parse('$baseUrl$path'),
     )
       ..headers['Accept'] = 'application/json'
-      ..headers['Authorization'] = 'Bearer $token'
-      ..files.add(
-        await http.MultipartFile.fromPath('avatar', imageFile.path),
+      ..headers['Authorization'] = 'Bearer $token';
+
+    if (fields != null) {
+      request.fields.addAll(fields);
+    }
+    if (fileField != null && file != null) {
+      request.files.add(
+        await http.MultipartFile.fromPath(fileField, file.path),
       );
+    }
 
     final http.Response response;
     try {
@@ -297,20 +508,13 @@ class ApiService {
         'Waktu koneksi ke server habis. Silakan coba lagi.',
       );
     } catch (error) {
-      debugPrint('ApiService.uploadAvatar error: $error');
+      debugPrint('ApiService.sendMultipart($path) error: $error');
       throw const ApiException(
         'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
       );
     }
 
-    final decoded = _decodeAndValidateResponse(response);
-    return _extractUser(decoded);
-  }
-
-  /// Menghapus foto profil pengguna (DELETE /api/user/avatar).
-  static Future<Map<String, dynamic>> deleteAvatar() async {
-    final decoded = await deleteJson('/user/avatar');
-    return _extractUser(decoded);
+    return _decodeAndValidateResponse(response);
   }
 
   /// Keluar dari akun (POST /api/logout) lalu hapus token yang tersimpan.
@@ -395,6 +599,20 @@ class ApiService {
     );
   }
 
+  /// Melakukan PATCH JSON request ke endpoint terautentikasi.
+  static Future<Map<String, dynamic>> patchJson(
+    String path, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
+    return _sendRequest(
+      method: 'PATCH',
+      path: path,
+      requiresAuth: requiresAuth,
+      jsonBody: body,
+    );
+  }
+
   static Future<Map<String, dynamic>> _sendRequest({
     required String method,
     required String path,
@@ -438,6 +656,15 @@ class ApiService {
         case 'PUT':
           response = await http
               .put(
+                uri,
+                headers: headers,
+                body: jsonBody != null ? jsonEncode(jsonBody) : null,
+              )
+              .timeout(_timeout);
+          break;
+        case 'PATCH':
+          response = await http
+              .patch(
                 uri,
                 headers: headers,
                 body: jsonBody != null ? jsonEncode(jsonBody) : null,

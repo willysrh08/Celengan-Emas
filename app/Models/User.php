@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens; // 1. Tambahkan import Sanctum
 
-#[Fillable(['name', 'email', 'phone', 'avatar_url', 'password'])]
+#[Fillable(['name', 'email', 'phone', 'avatar_url', 'target_grams', 'price_alert_enabled', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,6 +30,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'target_grams' => 'float',
+            'price_alert_enabled' => 'boolean',
         ];
     }
 
@@ -47,6 +49,22 @@ class User extends Authenticatable
     public function goldTransactions(): HasMany
     {
         return $this->hasMany(GoldTransaction::class);
+    }
+
+    /**
+     * Relasi ke tabel gold_certificates (Sertifikat Emas)
+     */
+    public function goldCertificates(): HasMany
+    {
+        return $this->hasMany(GoldCertificate::class);
+    }
+
+    /**
+     * Relasi ke tabel user_notifications (Notifikasi Pengguna)
+     */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class);
     }
 
     /**

@@ -168,13 +168,13 @@ void main() {
       'estimated_profit': 500000,
       'profit_percent': 3.8,
       'composition': {
-        'Logam Mulia': {'weight': 10.0, 'percentage': 100.0},
+        'PT Aneka Tambang Tbk (ANTAM)': {'weight': 10.0, 'percentage': 100.0},
       },
       'assets': [
         {
           'id': 7,
           'name': 'Antam 10g',
-          'category': 'Logam Mulia',
+          'category': 'PT Aneka Tambang Tbk (ANTAM)',
           'weight': 10.0,
           'pieces': 1,
           'purchase_price': 13000000,
@@ -237,7 +237,7 @@ void main() {
       {
         'id': 1,
         'name': 'Antam API 10g',
-        'category': 'Logam Mulia',
+        'category': 'PT Aneka Tambang Tbk (ANTAM)',
         'weight': 10.0,
         'pieces': 1,
         'purchase_price': 13000000,
@@ -298,9 +298,11 @@ void main() {
                 'estimated_profit': 500000,
                 'profit_percent': 3.8,
                 'composition': {
-                  'Logam Mulia': {'weight': 10.0, 'percentage': 100.0},
-                  'Perhiasan': {'weight': 0.0, 'percentage': 0.0},
-                  'Tabungan': {'weight': 0.0, 'percentage': 0.0},
+                  'PT Aneka Tambang Tbk (ANTAM)': {'weight': 10.0, 'percentage': 100.0},
+                  'Galeri 24': {'weight': 0.0, 'percentage': 0.0},
+                  'UBS Gold': {'weight': 0.0, 'percentage': 0.0},
+                  'King Halim & MiniGold': {'weight': 0.0, 'percentage': 0.0},
+                  'Lotus Archi': {'weight': 0.0, 'percentage': 0.0},
                 },
                 'assets': assets,
               },
@@ -370,7 +372,7 @@ void main() {
         final created = await repo.createAsset(
           const GoldAsset(
             name: 'Antam 5g',
-            category: 'Logam Mulia',
+            category: 'PT Aneka Tambang Tbk (ANTAM)',
             weight: 5,
             pieces: 1,
             purchasePrice: 6500000,
@@ -384,7 +386,7 @@ void main() {
           const GoldAsset(
             id: 10,
             name: 'Antam 5g Edit',
-            category: 'Logam Mulia',
+            category: 'PT Aneka Tambang Tbk (ANTAM)',
             weight: 6,
             pieces: 1,
             purchasePrice: 7800000,
@@ -405,7 +407,7 @@ void main() {
                 'asset': {
                   'id': 10,
                   'name': 'Antam 5g',
-                  'category': 'Logam Mulia',
+                  'category': 'PT Aneka Tambang Tbk (ANTAM)',
                   'weight': 5.0,
                   'pieces': 1,
                   'purchase_price': 6500000,
@@ -423,7 +425,7 @@ void main() {
                 'asset': {
                   'id': 10,
                   'name': 'Antam 5g Edit',
-                  'category': 'Logam Mulia',
+                  'category': 'PT Aneka Tambang Tbk (ANTAM)',
                   'weight': 6.0,
                   'pieces': 1,
                   'purchase_price': 7800000,

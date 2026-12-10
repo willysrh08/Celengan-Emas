@@ -179,6 +179,8 @@ void main() {
       () async {
         await tester.pumpWidget(const MaterialApp(home: SignUpPage()));
 
+        await tester.ensureVisible(find.text('Email'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Email'));
         await tester.pump();
 
@@ -189,10 +191,14 @@ void main() {
           TextField,
           'Contoh: nama@email.com',
         );
+        await tester.ensureVisible(emailField);
+        await tester.pumpAndSettle();
         await tester.enterText(emailField, 'aqwila@example.com');
+        await tester.pumpAndSettle();
 
         final sendOtpButton = find.text('Kirim Kode OTP via Email');
         await tester.ensureVisible(sendOtpButton);
+        await tester.pumpAndSettle();
         await tester.tap(sendOtpButton);
         await tester.pumpAndSettle();
 

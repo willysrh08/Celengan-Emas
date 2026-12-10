@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/gold_transaction.dart';
 import '../services/api_service.dart';
+import '../services/transaction_pdf_service.dart';
 import '../services/transaction_repository.dart';
 import 'common.dart';
 
@@ -13,12 +14,14 @@ class TransaksiPage extends StatefulWidget {
     this.isLoading = false,
     this.errorMessage,
     this.onRefresh,
+    this.ownerName = 'Pengguna Celengan Emas',
   });
 
   final GoldTransactionSummary? summary;
   final bool isLoading;
   final String? errorMessage;
   final Future<void> Function()? onRefresh;
+  final String ownerName;
 
   @override
   State<TransaksiPage> createState() => _TransaksiPageState();
@@ -31,6 +34,7 @@ class _TransaksiPageState extends State<TransaksiPage> {
   String _tab = 'Semua';
   GoldTransactionSummary? _localSummary;
   bool _localLoading = false;
+  bool _isExportingPdf = false;
   String? _localError;
 
   GoldTransactionSummary? get _activeSummary => widget.summary ?? _localSummary;
@@ -84,6 +88,43 @@ class _TransaksiPageState extends State<TransaksiPage> {
     await _fetchLocal();
   }
 
+  Future<void> _exportPdf(List<GoldTransaction> items) async {
+    if (_isExportingPdf) return;
+    final summary = _activeSummary ??
+        const GoldTransactionSummary(
+          totalPurchase: 0,
+          totalSale: 0,
+          transactions: <GoldTransaction>[],
+        );
+    setState(() => _isExportingPdf = true);
+    try {
+      await TransactionPdfService.exportAndShare(
+        summary: summary,
+        transactions: items,
+        ownerName: widget.ownerName,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Gagal membuat laporan PDF transaksi.',
+                style: TextStyle(color: CeColors.text, fontSize: 13),
+              ),
+              backgroundColor: CeColors.cardHigh,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final allTransactions = _activeSummary?.transactions ?? const <GoldTransaction>[];
@@ -101,8 +142,20 @@ class _TransaksiPageState extends State<TransaksiPage> {
             title: 'Transaksi',
             subtitle: 'Riwayat beli & jual emasmu',
             trailing: IconButton(
-              onPressed: () => showSegeraHadir(context, 'Unduh laporan transaksi'),
-              icon: const Icon(Icons.file_download_outlined, color: CeColors.textMuted),
+              onPressed: _isExportingPdf ? null : () => _exportPdf(items),
+              icon: _isExportingPdf
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: CeColors.gold,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.file_download_outlined,
+                      color: CeColors.textMuted,
+                    ),
             ),
           ),
           Padding(

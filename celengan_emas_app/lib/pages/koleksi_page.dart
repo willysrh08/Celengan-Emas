@@ -16,6 +16,7 @@ class KoleksiPage extends StatefulWidget {
     this.errorMessage,
     this.onRefresh,
     this.onUpdateAsset,
+    this.onUpdateAssetWithCertificate,
     this.onDeleteAsset,
   });
 
@@ -25,6 +26,10 @@ class KoleksiPage extends StatefulWidget {
   final String? errorMessage;
   final Future<void> Function()? onRefresh;
   final Future<void> Function(GoldAsset asset)? onUpdateAsset;
+  final Future<void> Function(
+    GoldAsset asset,
+    GoldAssetCertificateInput? certificate,
+  )? onUpdateAssetWithCertificate;
   final Future<void> Function(int assetId)? onDeleteAsset;
 
   @override
@@ -32,7 +37,10 @@ class KoleksiPage extends StatefulWidget {
 }
 
 class _KoleksiPageState extends State<KoleksiPage> {
-  static const _filters = ['Semua', 'Logam Mulia', 'Perhiasan', 'Tabungan'];
+  static final List<String> _filters = <String>[
+    'Semua',
+    ...kGoldCategories,
+  ];
   final GoldAssetRepository _repository = const GoldAssetRepository();
 
   String _filter = 'Semua';
@@ -110,12 +118,18 @@ class _KoleksiPageState extends State<KoleksiPage> {
     final updated = await showGoldAssetFormSheet(
       context,
       initialAsset: asset,
-      onSubmit: (edited) async {
-        if (widget.onUpdateAsset != null) {
+      onSubmitWithCertificate: (edited, certificate) async {
+        if (widget.onUpdateAssetWithCertificate != null) {
+          await widget.onUpdateAssetWithCertificate!(edited, certificate);
+        } else if (widget.onUpdateAsset != null && certificate == null) {
           await widget.onUpdateAsset!(edited);
         } else {
-          await _repository.updateAsset(edited);
-          await _fetchLocal();
+          await _repository.updateAsset(edited, certificate: certificate);
+          if (widget.onRefresh != null) {
+            await widget.onRefresh!();
+          } else {
+            await _fetchLocal();
+          }
         }
       },
     );
@@ -304,6 +318,12 @@ class _KoleksiPageState extends State<KoleksiPage> {
             _DetailRow('Tanggal Beli', a.formattedPurchaseDate),
             _DetailRow('No. Seri', a.displaySerial),
             _DetailRow('Lokasi Simpan', a.displayLocation),
+            if (a.certificate != null)
+              _DetailRow(
+                'Sertifikat',
+                '${a.certificate!.serialNumber} (${a.certificate!.isPdf ? 'PDF' : 'Gambar'})',
+                valueColor: CeColors.green,
+              ),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -390,7 +410,7 @@ class _AssetCard extends StatelessWidget {
               children: [
                 Text(formatRupiah(asset.purchasePrice), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: CeColors.gold)),
                 const SizedBox(height: 2),
-                Text(category, style: TextStyle(fontSize: 11, color: categoryColor(category))),
+                Text(shortCategoryLabel(category), style: TextStyle(fontSize: 11, color: categoryColor(category))),
               ],
             ),
           ],

@@ -1,3 +1,5 @@
+import 'gold_certificate.dart';
+
 /// Format tanggal ISO (`YYYY-MM-DD`) menjadi format ringkas Indonesia (`12 Jan 2026`).
 String formatIndonesianDate(String? rawDate) {
   if (rawDate == null || rawDate.trim().isEmpty) {
@@ -36,6 +38,7 @@ class GoldAsset {
     this.purchaseDate,
     this.location,
     this.serial,
+    this.certificate,
   });
 
   final int? id;
@@ -47,6 +50,7 @@ class GoldAsset {
   final String? purchaseDate;
   final String? location;
   final String? serial;
+  final GoldCertificate? certificate;
 
   String get formattedPurchaseDate => formatIndonesianDate(purchaseDate);
   String get displayLocation =>
@@ -58,13 +62,18 @@ class GoldAsset {
     return GoldAsset(
       id: (json['id'] as num?)?.toInt(),
       name: (json['name'] ?? '') as String,
-      category: (json['category'] ?? 'Logam Mulia') as String,
+      category: (json['category'] ?? 'PT Aneka Tambang Tbk (ANTAM)') as String,
       weight: (json['weight'] as num?)?.toDouble() ?? 0.0,
       pieces: (json['pieces'] as num?)?.toInt() ?? 1,
       purchasePrice: (json['purchase_price'] as num?)?.toDouble() ?? 0.0,
       purchaseDate: json['purchase_date'] as String?,
       location: json['location'] as String?,
       serial: json['serial'] as String?,
+      certificate: json['certificate'] is Map
+          ? GoldCertificate.fromJson(
+              Map<String, dynamic>.from(json['certificate'] as Map),
+            )
+          : null,
     );
   }
 

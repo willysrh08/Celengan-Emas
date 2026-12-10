@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\GoldPrice;
+use App\Models\User;
+use App\Models\UserNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -246,10 +248,15 @@ class GoldPriceService
         $pricePerGramIDR = (int) round(($priceGoldUsdPerOunce * $usdToIdr) / self::TROY_OUNCE_IN_GRAMS);
 
         $today = CarbonImmutable::today()->toDateString();
+        $existingToday = GoldPrice::query()
+            ->whereDate('price_date', $today)
+            ->first();
         $previous = GoldPrice::query()
             ->whereDate('price_date', '<', $today)
             ->orderByDesc('price_date')
             ->first();
+
+        $referencePrice = $existingToday?->price_24k ?? $previous?->price_24k;
 
         $changePercent = 0.0;
         if ($previous !== null && $previous->price_24k > 0) {
@@ -257,13 +264,75 @@ class GoldPriceService
             $changePercent = max(-999.99, min(999.99, round($rawChange, 2)));
         }
 
-        return GoldPrice::query()->updateOrCreate(
-            ['price_date' => $today],
-            [
-                'price_24k' => $pricePerGramIDR,
-                'buyback_price' => max(0, $pricePerGramIDR - self::DEFAULT_BUYBACK_SPREAD),
-                'change_percent' => $changePercent,
-            ],
-        );
+        $attributes = [
+            'price_24k' => $pricePerGramIDR,
+            'buyback_price' => max(0, $pricePerGramIDR - self::DEFAULT_BUYBACK_SPREAD),
+            'change_percent' => $changePercent,
+        ];
+
+        if ($existingToday !== null) {
+            $existingToday->update($attributes);
+            $goldPrice = $existingToday->fresh();
+        } else {
+            $goldPrice = GoldPrice::query()->create([
+                'price_date' => $today,
+                ...$attributes,
+            ]);
+        }
+
+        if ($referencePrice !== null && $referencePrice !== $pricePerGramIDR) {
+            $this->notifyPriceChange($goldPrice, $pricePerGramIDR - $referencePrice);
+        }
+
+        return $goldPrice;
+    }
+
+    private function notifyPriceChange(GoldPrice $goldPrice, int $diff): void
+    {
+        $formattedDiff = number_format(abs($diff), 0, ',', '.');
+        $formattedPrice = number_format($goldPrice->price_24k, 0, ',', '.');
+        $formattedBuyback = number_format($goldPrice->buyback_price, 0, ',', '.');
+
+        $title = $diff > 0
+            ? "Harga Emas Naik +Rp {$formattedDiff}/gr"
+            : "Harga Emas Turun -Rp {$formattedDiff}/gr";
+
+        $body = "Harga emas 24K terbaru kini Rp {$formattedPrice}/gr (Buyback Rp {$formattedBuyback}/gr).";
+
+        User::query()
+            ->where('price_alert_enabled', true)
+            ->select('id')
+            ->chunkById(200, function (Collection $users) use ($goldPrice, $title, $body): void {
+                $userIds = $users->pluck('id')->all();
+                $alreadyNotifiedIds = UserNotification::query()
+                    ->whereIn('user_id', $userIds)
+                    ->where('gold_price_id', $goldPrice->id)
+                    ->where('title', $title)
+                    ->pluck('user_id')
+                    ->all();
+
+                $now = now();
+                $rows = [];
+
+                foreach ($userIds as $userId) {
+                    if (in_array($userId, $alreadyNotifiedIds, true)) {
+                        continue;
+                    }
+                    $rows[] = [
+                        'user_id' => $userId,
+                        'gold_price_id' => $goldPrice->id,
+                        'title' => $title,
+                        'body' => $body,
+                        'type' => 'price_alert',
+                        'is_read' => false,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+
+                if ($rows !== []) {
+                    UserNotification::query()->insert($rows);
+                }
+            });
     }
 }

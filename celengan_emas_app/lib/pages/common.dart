@@ -14,9 +14,21 @@ class CeColors {
   static const Color textMuted = Color(0xFFD0C5AF);
   static const Color green = Color(0xFF4ADE80);
   static const Color red = Color(0xFFF87171);
-  static const Color jewelry = Color(0xFFB89065);
-  static const Color savings = Color(0xFF7D8774);
+  static const Color antamGold = Color(0xFFF2CA50);
+  static const Color galeriGreen = Color(0xFF4ADE80);
+  static const Color ubsBlue = Color(0xFF60A5FA);
+  static const Color kingPurple = Color(0xFFC084FC);
+  static const Color lotusAmber = Color(0xFFFB923C);
 }
+
+/// 5 kategori merek Logam Mulia yang didukung aplikasi.
+const List<String> kGoldCategories = <String>[
+  'PT Aneka Tambang Tbk (ANTAM)',
+  'Galeri 24',
+  'UBS Gold',
+  'King Halim & MiniGold',
+  'Lotus Archi',
+];
 
 /// Harga emas 24K per gram yang juga tampil di Beranda.
 const int kGoldPricePerGram = 1320000;
@@ -40,24 +52,41 @@ String formatGram(num value) {
 
 Color categoryColor(String category) {
   switch (category) {
-    case 'Perhiasan':
-      return CeColors.jewelry;
-    case 'Tabungan':
-      return CeColors.savings;
+    case 'Galeri 24':
+      return CeColors.galeriGreen;
+    case 'UBS Gold':
+      return CeColors.ubsBlue;
+    case 'King Halim & MiniGold':
+      return CeColors.kingPurple;
+    case 'Lotus Archi':
+      return CeColors.lotusAmber;
+    case 'PT Aneka Tambang Tbk (ANTAM)':
     default:
-      return CeColors.gold;
+      return CeColors.antamGold;
   }
 }
 
 IconData categoryIcon(String category) {
   switch (category) {
-    case 'Perhiasan':
+    case 'Galeri 24':
+      return Icons.storefront_outlined;
+    case 'UBS Gold':
+      return Icons.verified_outlined;
+    case 'King Halim & MiniGold':
+      return Icons.stars_outlined;
+    case 'Lotus Archi':
       return Icons.diamond_outlined;
-    case 'Tabungan':
-      return Icons.savings_outlined;
+    case 'PT Aneka Tambang Tbk (ANTAM)':
     default:
       return Icons.shield;
   }
+}
+
+String shortCategoryLabel(String category) {
+  if (category == 'PT Aneka Tambang Tbk (ANTAM)') {
+    return 'ANTAM';
+  }
+  return category;
 }
 
 /// Judul halaman seragam untuk tab Koleksi, Transaksi, Harga Pasar, Profil.

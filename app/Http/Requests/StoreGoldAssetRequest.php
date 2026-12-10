@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\GoldAsset;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,6 +17,18 @@ class StoreGoldAssetRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('remove_certificate')) {
+            $raw = $this->input('remove_certificate');
+            if (is_string($raw)) {
+                $this->merge([
+                    'remove_certificate' => filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false,
+                ]);
+            }
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -25,13 +38,18 @@ class StoreGoldAssetRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', Rule::in(['Logam Mulia', 'Perhiasan', 'Tabungan'])],
+            'category' => ['required', 'string', Rule::in(GoldAsset::CATEGORIES)],
             'weight' => ['required', 'numeric', 'gt:0', 'max:100000'],
             'pieces' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'purchase_price' => ['required', 'numeric', 'min:0'],
             'purchase_date' => ['nullable', 'date'],
             'location' => ['nullable', 'string', 'max:255'],
             'serial' => ['nullable', 'string', 'max:100'],
+            'certificate_serial_number' => ['nullable', 'string', 'max:100'],
+            'certificate_issuer' => ['nullable', 'string', 'max:255'],
+            'certificate_notes' => ['nullable', 'string', 'max:2000'],
+            'certificate_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'remove_certificate' => ['nullable', 'boolean'],
         ];
     }
 
@@ -45,7 +63,7 @@ class StoreGoldAssetRequest extends FormRequest
         return [
             'name.required' => 'Nama aset emas wajib diisi.',
             'category.required' => 'Kategori aset wajib dipilih.',
-            'category.in' => 'Kategori harus Logam Mulia, Perhiasan, atau Tabungan.',
+            'category.in' => 'Kategori harus salah satu dari: '.implode(', ', GoldAsset::CATEGORIES).'.',
             'weight.required' => 'Berat emas wajib diisi.',
             'weight.numeric' => 'Berat emas harus berupa angka.',
             'weight.gt' => 'Berat emas harus lebih dari 0 gram.',
@@ -55,6 +73,9 @@ class StoreGoldAssetRequest extends FormRequest
             'purchase_price.numeric' => 'Harga beli harus berupa angka.',
             'purchase_price.min' => 'Harga beli tidak boleh negatif.',
             'purchase_date.date' => 'Format tanggal pembelian tidak valid.',
+            'certificate_file.file' => 'Lampiran sertifikat harus berupa file yang valid.',
+            'certificate_file.mimes' => 'Format file sertifikat harus PDF, JPG, JPEG, atau PNG.',
+            'certificate_file.max' => 'Ukuran file sertifikat maksimal 5 MB.',
         ];
     }
 }

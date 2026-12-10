@@ -29,3 +29,8 @@ Thumbs.db
 .env
 .env.example
 .env.example
+*.md
+!README.md
+.env
+.env.*
+.env.example

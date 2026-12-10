@@ -1,7 +1,11 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../models/gold_asset.dart';
 import '../services/api_service.dart';
+import '../services/gold_asset_repository.dart';
 import 'common.dart';
 
 /// Bottom sheet form untuk mencatat (Create) atau mengubah (Update) aset emas
@@ -11,7 +15,11 @@ Future<bool?> showGoldAssetFormSheet(
   GoldAsset? initialAsset,
   double? initialWeight,
   double? initialPurchasePrice,
-  required Future<void> Function(GoldAsset asset) onSubmit,
+  Future<void> Function(GoldAsset asset)? onSubmit,
+  Future<void> Function(
+    GoldAsset asset,
+    GoldAssetCertificateInput? certificate,
+  )? onSubmitWithCertificate,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -25,6 +33,7 @@ Future<bool?> showGoldAssetFormSheet(
       initialWeight: initialWeight,
       initialPurchasePrice: initialPurchasePrice,
       onSubmit: onSubmit,
+      onSubmitWithCertificate: onSubmitWithCertificate,
     ),
   );
 }
@@ -34,25 +43,24 @@ class _GoldAssetFormSheet extends StatefulWidget {
     this.initialAsset,
     this.initialWeight,
     this.initialPurchasePrice,
-    required this.onSubmit,
+    this.onSubmit,
+    this.onSubmitWithCertificate,
   });
 
   final GoldAsset? initialAsset;
   final double? initialWeight;
   final double? initialPurchasePrice;
-  final Future<void> Function(GoldAsset asset) onSubmit;
+  final Future<void> Function(GoldAsset asset)? onSubmit;
+  final Future<void> Function(
+    GoldAsset asset,
+    GoldAssetCertificateInput? certificate,
+  )? onSubmitWithCertificate;
 
   @override
   State<_GoldAssetFormSheet> createState() => _GoldAssetFormSheetState();
 }
 
 class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
-  static const List<String> _categories = <String>[
-    'Logam Mulia',
-    'Perhiasan',
-    'Tabungan',
-  ];
-
   late final TextEditingController _nameController;
   late final TextEditingController _weightController;
   late final TextEditingController _piecesController;
@@ -60,17 +68,25 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
   late final TextEditingController _dateController;
   late final TextEditingController _locationController;
   late final TextEditingController _serialController;
+  late final TextEditingController _certSerialController;
+  late final TextEditingController _certIssuerController;
+  late final TextEditingController _certNotesController;
 
   late String _category;
+  bool _includeCertificate = false;
+  File? _certFile;
+  String? _certFilename;
   bool _isSubmitting = false;
   String? _errorText;
 
   bool get _isEditing => widget.initialAsset != null;
+  bool get _hasExistingCertificate => widget.initialAsset?.certificate != null;
 
   @override
   void initState() {
     super.initState();
     final asset = widget.initialAsset;
+    final cert = asset?.certificate;
     final today = DateTime.now().toIso8601String().split('T').first;
 
     _nameController = TextEditingController(text: asset?.name ?? '');
@@ -94,9 +110,20 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
     );
     _locationController = TextEditingController(text: asset?.location ?? '');
     _serialController = TextEditingController(text: asset?.serial ?? '');
-    _category = (asset != null && _categories.contains(asset.category))
+    _certSerialController = TextEditingController(
+      text: cert?.serialNumber ?? asset?.serial ?? '',
+    );
+    _certIssuerController = TextEditingController(
+      text: cert?.issuer ?? (cert != null ? '' : kGoldCategories.first),
+    );
+    _certNotesController = TextEditingController(text: cert?.notes ?? '');
+    _includeCertificate = cert != null;
+    _category = (asset != null && kGoldCategories.contains(asset.category))
         ? asset.category
-        : _categories.first;
+        : kGoldCategories.first;
+    if (cert == null) {
+      _certIssuerController.text = _category;
+    }
   }
 
   @override
@@ -108,7 +135,29 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
     _dateController.dispose();
     _locationController.dispose();
     _serialController.dispose();
+    _certSerialController.dispose();
+    _certIssuerController.dispose();
+    _certNotesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickCertificateFile() async {
+    try {
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+      );
+      if (picked == null || picked.path == null || !mounted) return;
+      setState(() {
+        _certFile = File(picked.path!);
+        _certFilename = picked.name;
+        _errorText = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorText = 'Gagal memilih file sertifikat.');
+      }
+    }
   }
 
   Future<void> _submit() async {
@@ -139,6 +188,14 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
       return;
     }
 
+    if (_includeCertificate && !_hasExistingCertificate && _certFile == null) {
+      setState(
+        () => _errorText =
+            'Pilih file sertifikat (PDF/JPG/PNG) atau nonaktifkan opsi sertifikat.',
+      );
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorText = null;
@@ -159,7 +216,26 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
         serial: serial.isEmpty ? null : serial,
       );
 
-      await widget.onSubmit(asset);
+      GoldAssetCertificateInput? certificateInput;
+      if (_includeCertificate) {
+        final certSerial = _certSerialController.text.trim();
+        certificateInput = GoldAssetCertificateInput(
+          serialNumber: certSerial.isNotEmpty
+              ? certSerial
+              : (serial.isNotEmpty ? serial : '-'),
+          issuer: _certIssuerController.text.trim(),
+          notes: _certNotesController.text.trim(),
+          file: _certFile,
+        );
+      } else if (_hasExistingCertificate) {
+        certificateInput = const GoldAssetCertificateInput(removeExisting: true);
+      }
+
+      if (widget.onSubmitWithCertificate != null) {
+        await widget.onSubmitWithCertificate!(asset, certificateInput);
+      } else if (widget.onSubmit != null) {
+        await widget.onSubmit!(asset);
+      }
       if (!mounted) {
         return;
       }
@@ -267,7 +343,7 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                     color: CeColors.text,
                     fontFamily: 'PlusJakartaSans',
                   ),
-                  items: _categories
+                  items: kGoldCategories
                       .map(
                         (cat) => DropdownMenuItem<String>(
                           value: cat,
@@ -277,7 +353,15 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
                       .toList(),
                   onChanged: (value) {
                     if (value != null) {
-                      setState(() => _category = value);
+                      setState(() {
+                        final previousCategory = _category;
+                        _category = value;
+                        final currentIssuer = _certIssuerController.text.trim();
+                        if (currentIssuer.isEmpty ||
+                            currentIssuer == previousCategory) {
+                          _certIssuerController.text = value;
+                        }
+                      });
                     }
                   },
                 ),
@@ -349,6 +433,128 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
               decoration: _inputDecoration(
                 'No. Seri (Opsional)',
                 hint: 'LM-ANT-0012345',
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: CeColors.cardDeep,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    value: _includeCertificate,
+                    activeThumbColor: CeColors.gold,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                    title: const Text(
+                      'Sertakan Sertifikat Emas (Opsional)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: CeColors.text,
+                      ),
+                    ),
+                    subtitle: Text(
+                      _hasExistingCertificate
+                          ? 'Sertifikat tertaut: ${widget.initialAsset!.certificate!.originalFilename}'
+                          : 'Simpan PDF/Foto sertifikat bersama aset',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: CeColors.textMuted,
+                      ),
+                    ),
+                    onChanged: _isSubmitting
+                        ? null
+                        : (val) => setState(() {
+                              _includeCertificate = val;
+                              if (val &&
+                                  _certIssuerController.text.trim().isEmpty) {
+                                _certIssuerController.text = _category;
+                              }
+                            }),
+                  ),
+                  if (_includeCertificate)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _certSerialController,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: CeColors.text,
+                            ),
+                            decoration: _inputDecoration(
+                              'Nomor Seri Sertifikat',
+                              hint: 'LM-ANT-0012345',
+                            ).copyWith(fillColor: CeColors.card),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _certIssuerController,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: CeColors.text,
+                            ),
+                            decoration: _inputDecoration(
+                              'Penerbit (Opsional)',
+                              hint: 'PT Antam Tbk / UBS',
+                            ).copyWith(fillColor: CeColors.card),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _certNotesController,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: CeColors.text,
+                            ),
+                            decoration: _inputDecoration(
+                              'Catatan Sertifikat (Opsional)',
+                              hint: 'Keterangan tambahan',
+                            ).copyWith(fillColor: CeColors.card),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed:
+                                  _isSubmitting ? null : _pickCertificateFile,
+                              icon: const Icon(
+                                Icons.upload_file,
+                                color: CeColors.gold,
+                                size: 18,
+                              ),
+                              label: Text(
+                                _certFilename ??
+                                    (_hasExistingCertificate
+                                        ? 'Ganti File (${widget.initialAsset!.certificate!.originalFilename})'
+                                        : 'Unggah Sertifikat (PDF/JPG/PNG)'),
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: CeColors.text,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: CeColors.card,
+                                side: BorderSide(
+                                  color: CeColors.gold.withValues(alpha: 0.35),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: 16),

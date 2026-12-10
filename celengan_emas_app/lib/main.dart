@@ -8,7 +8,9 @@ import 'pages/gold_asset_form_sheet.dart';
 import 'pages/gold_calculator_sheet.dart';
 import 'pages/harga_pasar_page.dart';
 import 'pages/koleksi_page.dart';
+import 'pages/notifications_sheet.dart';
 import 'pages/profil_page.dart';
+import 'pages/simpan_sertifikat_page.dart';
 import 'pages/transaksi_page.dart';
 import 'services/api_service.dart';
 import 'services/gold_asset_repository.dart';
@@ -122,6 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
   GoldTransactionSummary? _transactionSummary;
   GoldMarketPrice? _marketPrice;
   String _userName = 'Pengguna';
+  int _unreadNotificationCount = 0;
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -168,6 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoading = false;
         _errorMessage = null;
       });
+      await _refreshNotificationCount();
       return;
     } on ApiException catch (exception) {
       error = exception.message;
@@ -192,7 +196,10 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       initialWeight: initialWeight,
       initialPurchasePrice: initialPurchasePrice,
-      onSubmit: (asset) => _assetRepository.createAsset(asset),
+      onSubmitWithCertificate: (asset, certificate) => _assetRepository.createAsset(
+        asset,
+        certificate: certificate,
+      ),
     );
     if (created == true && mounted) {
       await _loadDashboardData();
@@ -203,6 +210,37 @@ class _HomeScreenState extends State<HomeScreen> {
         const SnackBar(content: Text('Aset emas berhasil dicatat.')),
       );
     }
+  }
+
+  Future<void> _refreshNotificationCount() async {
+    try {
+      final feed = await ApiService.fetchNotifications();
+      if (mounted) {
+        setState(() => _unreadNotificationCount = feed.unreadCount);
+      }
+    } catch (_) {
+      // Abaikan jika gagal memuat jumlah notifikasi secara terpisah.
+    }
+  }
+
+  Future<void> _handleOpenNotifications() async {
+    final remainingUnread = await showNotificationsSheet(context);
+    if (remainingUnread != null && mounted) {
+      setState(() => _unreadNotificationCount = remainingUnread);
+    } else {
+      await _refreshNotificationCount();
+    }
+  }
+
+  Future<void> _handleOpenCertificates() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SimpanSertifikatPage(
+          assets: _portfolio?.assets ?? const <GoldAsset>[],
+          onCertificatesChanged: _loadDashboardData,
+        ),
+      ),
+    );
   }
 
   Future<void> _handleOpenCalculator() async {
@@ -224,8 +262,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _handleUpdateAsset(GoldAsset asset) async {
-    await _assetRepository.updateAsset(asset);
+  Future<void> _handleUpdateAsset(
+    GoldAsset asset, [
+    GoldAssetCertificateInput? certificate,
+  ]) async {
+    await _assetRepository.updateAsset(asset, certificate: certificate);
     await _loadDashboardData();
   }
 
@@ -281,10 +322,11 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Stack(
                 children: [
                   const Icon(Icons.notifications_outlined, color: Color(0xFFD0C5AF), size: 22),
-                  Positioned(top: 2, right: 2, child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFFF2CA50), shape: BoxShape.circle))),
+                  if (_unreadNotificationCount > 0)
+                    Positioned(top: 2, right: 2, child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFFF2CA50), shape: BoxShape.circle))),
                 ],
               ),
-              onPressed: () {},
+              onPressed: _handleOpenNotifications,
             ),
           ],
         ),
@@ -301,6 +343,7 @@ class _HomeScreenState extends State<HomeScreen> {
             errorMessage: _errorMessage,
             onRefresh: _loadDashboardData,
             onUpdateAsset: _handleUpdateAsset,
+            onUpdateAssetWithCertificate: _handleUpdateAsset,
             onDeleteAsset: _handleDeleteAsset,
           ),
           TransaksiPage(
@@ -308,6 +351,7 @@ class _HomeScreenState extends State<HomeScreen> {
             isLoading: _isLoading,
             errorMessage: _errorMessage,
             onRefresh: _loadDashboardData,
+            ownerName: _userName,
           ),
           HargaPasarPage(initialMarketPrice: _marketPrice),
           ProfilPage(
@@ -391,9 +435,13 @@ class _HomeScreenState extends State<HomeScreen> {
         portfolio?.priceChangePercent ?? _marketPrice?.changePercent ?? 0.0;
     final assets = portfolio?.assets ?? const <GoldAsset>[];
 
-    final lmPct = portfolio?.composition['Logam Mulia']?.percentage ?? 0.0;
-    final jwlPct = portfolio?.composition['Perhiasan']?.percentage ?? 0.0;
-    final savPct = portfolio?.composition['Tabungan']?.percentage ?? 0.0;
+    final categoryPercentages = <String, double>{
+      for (final category in kGoldCategories)
+        category: portfolio?.composition[category]?.percentage ?? 0.0,
+    };
+    final activeCategories = kGoldCategories
+        .where((category) => (categoryPercentages[category] ?? 0.0) > 0)
+        .toList();
 
     return RefreshIndicator(
       color: const Color(0xFFF2CA50),
@@ -531,7 +579,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(child: _buildActionButton(Icons.verified_user, 'Cek Sertifikat')),
+                    Expanded(
+                      child: _buildActionButton(
+                        Icons.verified_user,
+                        'Simpan Sertifikat',
+                        onPressed: _handleOpenCertificates,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -556,30 +610,40 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     height: 10,
                     decoration: BoxDecoration(color: const Color(0xFF343537), borderRadius: BorderRadius.circular(99)),
-                    child: totalWeight <= 0
+                    child: totalWeight <= 0 || activeCategories.isEmpty
                         ? const SizedBox.expand()
                         : Row(
                             children: [
-                              if (lmPct > 0)
-                                Expanded(flex: (lmPct * 10).round().clamp(1, 1000), child: Container(decoration: BoxDecoration(color: const Color(0xFFF2CA50), borderRadius: BorderRadius.circular(99)))),
-                              if (lmPct > 0 && (jwlPct > 0 || savPct > 0))
-                                const SizedBox(width: 2),
-                              if (jwlPct > 0)
-                                Expanded(flex: (jwlPct * 10).round().clamp(1, 1000), child: Container(decoration: BoxDecoration(color: const Color(0xFFB89065), borderRadius: BorderRadius.circular(99)))),
-                              if (jwlPct > 0 && savPct > 0)
-                                const SizedBox(width: 2),
-                              if (savPct > 0)
-                                Expanded(flex: (savPct * 10).round().clamp(1, 1000), child: Container(decoration: BoxDecoration(color: const Color(0xFF7D8774), borderRadius: BorderRadius.circular(99)))),
+                              for (var i = 0; i < activeCategories.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 2),
+                                Expanded(
+                                  flex: ((categoryPercentages[activeCategories[i]] ?? 0.0) * 10)
+                                      .round()
+                                      .clamp(1, 1000),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: categoryColor(activeCategories[i]),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 8,
                     children: [
-                      _CompositionLegend(color: const Color(0xFFF2CA50), title: 'Logam Mulia ', percentage: '${lmPct.round()}%', textColor: const Color(0xFFF2CA50)),
-                      _CompositionLegend(color: const Color(0xFFB89065), title: 'Perhiasan ', percentage: '${jwlPct.round()}%', textColor: const Color(0xFFC9A47C)),
-                      _CompositionLegend(color: const Color(0xFF7D8774), title: 'Tabungan ', percentage: '${savPct.round()}%', textColor: const Color(0xFF98A58F)),
+                      for (final category in kGoldCategories)
+                        _CompositionLegend(
+                          color: categoryColor(category),
+                          title: '${shortCategoryLabel(category)} ',
+                          percentage:
+                              '${(categoryPercentages[category] ?? 0.0).round()}%',
+                          textColor: categoryColor(category),
+                        ),
                     ],
                   ),
                 ],
@@ -762,6 +826,7 @@ class _CompositionLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         CircleAvatar(radius: 4, backgroundColor: color),
         const SizedBox(width: 6),
