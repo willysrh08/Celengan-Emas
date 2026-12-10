@@ -121,21 +121,7 @@ php artisan key:generate
 
 Lengkapi variabel environment pada `.env`:
 ```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=celengan_emas
-DB_USERNAME=root
-DB_PASSWORD=
-
-MAIL_MAILER=resend
-RESEND_API_KEY=your-resend-api-key
-
-WHATSAPP_ENDPOINT=https://api.fonnte.com/send
-WHATSAPP_TOKEN=your-fonnte-token
-
-METALPRICE_API_ENDPOINT=https://api.metalpriceapi.com/v1/latest
-METALPRICE_API_KEY=your-metalprice-api-key
+DB_CONNECTION=
 ```
 
 Jalankan migrasi, buat *symbolic link* storage publik, dan jalankan server:
