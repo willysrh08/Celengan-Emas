@@ -1,0 +1,9 @@
+.git
+.github
+celengan_emas_app
+node_modules
+vendor
+.env
+.env.*
+storage/*.key
+database/*.sqlite
