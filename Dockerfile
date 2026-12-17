@@ -44,7 +44,7 @@ RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framewor
     && chmod -R 775 storage bootstrap/cache \
     && chmod +x /var/www/html/docker/entrypoint.sh
 
-ENV PORT=8000
-EXPOSE 8000
+ENV PORT=10000
+EXPOSE 10000
 
 ENTRYPOINT ["/var/www/html/docker/entrypoint.sh"]

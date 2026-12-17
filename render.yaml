@@ -1,0 +1,59 @@
+services:
+  - type: web
+    name: celengan-emas-api
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: Celengan Emas
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      - key: APP_URL
+        value: https://celengan-emas-api.onrender.com
+      - key: APP_KEY
+        sync: false
+      - key: PORT
+        value: 10000
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: 5432
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: CACHE_STORE
+        value: database
+      - key: SESSION_DRIVER
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: CORS_ALLOWED_ORIGINS
+        value: "*"
+      - key: MAIL_MAILER
+        value: resend
+      - key: MAIL_FROM_ADDRESS
+        value: onboarding@resend.dev
+      - key: MAIL_FROM_NAME
+        value: Celengan Emas
+      - key: RESEND_API_KEY
+        sync: false
+      - key: WHATSAPP_ENDPOINT
+        value: https://api.fonnte.com/send
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: METALPRICE_API_ENDPOINT
+        value: https://api.metalpriceapi.com/v1/latest
+      - key: METALPRICE_API_KEY
+        sync: false
