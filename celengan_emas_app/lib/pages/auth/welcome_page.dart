@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:celengan_emas_app/main.dart' as app;
 
+import '../../models/gold_asset.dart';
+import '../../models/gold_market_price.dart';
 import '../../services/api_service.dart';
+import '../../services/market_price_repository.dart';
+import '../common.dart';
 import 'login.dart';
 import 'signup_page.dart';
 
@@ -38,6 +42,25 @@ class _WelcomePageState extends State<WelcomePage> {
     }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const app.HomeScreen()),
+    );
+  }
+
+  void _showPublicGoldPriceSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: CeColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _PublicGoldPriceSheet(
+        onLoginTap: () {
+          Navigator.of(context).pop();
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LoginPage()),
+          );
+        },
+      ),
     );
   }
 
@@ -229,18 +252,8 @@ class _WelcomePageState extends State<WelcomePage> {
                               const SizedBox(height: 16),
 
                               // Tautan "Cek Harga Emas Hari Ini" dari Figma.
-                              // Halaman harga belum ada, jadi untuk sementara
-                              // menampilkan pemberitahuan.
                               TextButton(
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Halaman Harga Emas segera hadir.',
-                                      ),
-                                    ),
-                                  );
-                                },
+                                onPressed: _showPublicGoldPriceSheet,
                                 style: TextButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -388,6 +401,338 @@ class _WelcomePageState extends State<WelcomePage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PublicGoldPriceSheet extends StatefulWidget {
+  const _PublicGoldPriceSheet({required this.onLoginTap});
+
+  final VoidCallback onLoginTap;
+
+  @override
+  State<_PublicGoldPriceSheet> createState() => _PublicGoldPriceSheetState();
+}
+
+class _PublicGoldPriceSheetState extends State<_PublicGoldPriceSheet> {
+  final MarketPriceRepository _repository = const MarketPriceRepository();
+  GoldMarketPrice? _marketPrice;
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrice();
+  }
+
+  Future<void> _loadPrice() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final result = await _repository.fetchMarketPrice(range: '1B');
+      if (!mounted) return;
+      setState(() {
+        _marketPrice = result;
+        _isLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.message;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Gagal memuat harga emas terkini. Periksa koneksi Anda.';
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final price = _marketPrice;
+    final updatedDate = price != null && price.updatedAt.isNotEmpty
+        ? formatIndonesianDate(price.updatedAt.split('T').first)
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: CeColors.cardHigh,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Harga Emas Hari Ini',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: CeColors.text,
+                      ),
+                    ),
+                    if (updatedDate != null)
+                      Text(
+                        'Diperbarui $updatedDate',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: CeColors.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close, color: CeColors.textMuted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: CeColors.gold,
+                    ),
+                  ),
+                ),
+              )
+            else if (_errorMessage != null || price == null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: CeColors.cardDeep,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      color: CeColors.red,
+                      size: 28,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _errorMessage ?? 'Data harga emas tidak tersedia.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: CeColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: _loadPrice,
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Coba Lagi'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: CeColors.gold,
+                        foregroundColor: CeColors.goldDark,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: CeColors.cardDeep,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: CeColors.gold.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Emas 24K per gram',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: CeColors.textMuted,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (price.changePercent >= 0
+                                    ? CeColors.green
+                                    : CeColors.red)
+                                .withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            '${price.changePercent >= 0 ? '▲' : '▼'} ${price.changePercent.abs().toStringAsFixed(1)}%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: price.changePercent >= 0
+                                  ? CeColors.green
+                                  : CeColors.red,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      formatRupiah(price.pricePerGram24k),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: CeColors.gold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Harga Buyback: ${formatRupiah(price.buybackPrice)}/gr',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: CeColors.text,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (price.karatPrices.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Text(
+                  'HARGA PER KADAR',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: CeColors.textMuted,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: CeColors.cardDeep,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      for (final k in price.karatPrices)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '${k.karat}K (${k.purityPercent.toStringAsFixed(1)}%)',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: CeColors.text,
+                                ),
+                              ),
+                              Text(
+                                formatRupiah(k.pricePerGram),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: CeColors.gold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: CeColors.textMuted,
+                        side: const BorderSide(color: CeColors.cardHigh),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text('Tutup'),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: SizedBox(
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: widget.onLoginTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: CeColors.gold,
+                        foregroundColor: CeColors.goldDark,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Mulai Menabung / Login',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
