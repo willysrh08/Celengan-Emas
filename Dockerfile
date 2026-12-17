@@ -1,4 +1,4 @@
-FROM php:8.3-cli-alpine
+FROM php:8.4-cli-alpine
 
 # Install system dependencies & PHP extensions required by Laravel 13
 RUN apk add --no-cache \
