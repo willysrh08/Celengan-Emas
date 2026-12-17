@@ -16,6 +16,7 @@ Route::post('/forgot-pin/send-otp', [AuthController::class, 'sendForgotPinOtp'])
 Route::post('/forgot-pin/verify-otp', [AuthController::class, 'verifyForgotPinOtp'])->middleware('throttle:10,1');
 Route::post('/forgot-pin/reset', [AuthController::class, 'resetPin'])->middleware('throttle:5,1');
 Route::get('/gold-prices', [GoldPriceController::class, 'index']);
+Route::get('/gold-prices/history', [GoldPriceController::class, 'history']);
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/user', [AuthController::class, 'user']);

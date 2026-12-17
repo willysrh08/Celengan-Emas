@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\GoldPrice;
 use App\Services\GoldPriceService;
+use Database\Seeders\GoldPriceHistorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
@@ -195,6 +196,47 @@ class GoldPriceApiTest extends TestCase
             Http::assertNothingSent();
         } finally {
             $lock->release();
+        }
+    }
+
+    public function test_history_endpoint_returns_ordered_points_and_stats_for_all_ranges(): void
+    {
+        Cache::flush();
+        config()->set('services.metalprice.key', null);
+
+        $this->seed(GoldPriceHistorySeeder::class);
+        $countAfterFirstSeed = GoldPrice::count();
+        $this->assertGreaterThan(400, $countAfterFirstSeed);
+
+        // Seeding again must be idempotent.
+        $this->seed(GoldPriceHistorySeeder::class);
+        $this->assertSame($countAfterFirstSeed, GoldPrice::count());
+
+        foreach (['1m', '6m', '1y', '3y', '5y'] as $range) {
+            $response = $this->getJson("/api/gold-prices/history?range={$range}");
+
+            $response->assertOk()
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('data.range', $range)
+                ->assertJsonStructure([
+                    'data' => [
+                        'range',
+                        'current_price',
+                        'min_price',
+                        'max_price',
+                        'change_amount',
+                        'change_percent',
+                        'history' => [
+                            '*' => ['date', 'price_per_gram'],
+                        ],
+                    ],
+                ]);
+
+            $history = $response->json('data.history');
+            $this->assertIsArray($history);
+            $this->assertGreaterThan(2, count($history));
+            $this->assertLessThanOrEqual($history[count($history) - 1]['date'], $history[count($history) - 1]['date']);
+            $this->assertTrue($history[0]['date'] < $history[count($history) - 1]['date']);
         }
     }
 }

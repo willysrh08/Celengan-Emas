@@ -15,7 +15,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(GoldPriceSeeder::class);
+        $this->call([
+            GoldPriceSeeder::class,
+            GoldPriceHistorySeeder::class,
+        ]);
 
         User::query()->firstOrCreate(
             ['email' => 'test@example.com'],

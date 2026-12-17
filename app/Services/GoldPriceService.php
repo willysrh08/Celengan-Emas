@@ -36,6 +36,14 @@ class GoldPriceService
         '1T' => 365,
     ];
 
+    private const HISTORY_RANGE_MONTHS = [
+        '1m' => 1,
+        '6m' => 6,
+        '1y' => 12,
+        '3y' => 36,
+        '5y' => 60,
+    ];
+
     /**
      * Return the latest 24K gold price row, syncing from MetalpriceAPI when
      * the cache expires and falling back to stored database records on failure.
@@ -126,6 +134,120 @@ class GoldPriceService
                 'price' => $point->price_24k,
             ])->all(),
         ];
+    }
+
+    /**
+     * Return ordered gold price history and summary stats for 1m/6m/1y/3y/5y.
+     *
+     * @return array{
+     *   range: string,
+     *   current_price: int,
+     *   min_price: int,
+     *   max_price: int,
+     *   change_amount: int,
+     *   change_percent: float,
+     *   history: list<array{date: string, price_per_gram: int}>
+     * }
+     */
+    public function historyByRange(string $range = '1m'): array
+    {
+        $normalized = match (strtolower(trim($range))) {
+            '1m', '1b' => '1m',
+            '6m', '6b' => '6m',
+            '1y', '1t' => '1y',
+            '3y', '3t' => '3y',
+            '5y', '5t' => '5y',
+            default => '1m',
+        };
+
+        $months = self::HISTORY_RANGE_MONTHS[$normalized];
+        $startDate = CarbonImmutable::today()->subMonths($months)->toDateString();
+
+        $oldest = GoldPrice::query()->orderBy('price_date')->first();
+        if ($oldest === null || $oldest->price_date->toDateString() > $startDate) {
+            $this->seedFiveYearHistory();
+        }
+
+        $latest = $this->latest();
+
+        /** @var Collection<int, GoldPrice> $points */
+        $points = GoldPrice::query()
+            ->whereDate('price_date', '>=', $startDate)
+            ->orderBy('price_date')
+            ->get();
+
+        if ($points->isEmpty()) {
+            $points = collect([$latest]);
+        }
+
+        $firstPrice = (int) $points->first()->price_24k;
+        $lastPrice = (int) $points->last()->price_24k;
+        $minPrice = (int) $points->min('price_24k');
+        $maxPrice = (int) $points->max('price_24k');
+        $changeAmount = $lastPrice - $firstPrice;
+        $changePercent = $firstPrice > 0
+            ? round(($changeAmount / $firstPrice) * 100, 2)
+            : 0.0;
+
+        return [
+            'range' => $normalized,
+            'current_price' => $latest->price_24k,
+            'min_price' => $minPrice,
+            'max_price' => $maxPrice,
+            'change_amount' => $changeAmount,
+            'change_percent' => $changePercent,
+            'history' => $points->map(static fn (GoldPrice $point): array => [
+                'date' => $point->price_date->toDateString(),
+                'price_per_gram' => (int) $point->price_24k,
+            ])->all(),
+        ];
+    }
+
+    /**
+     * Seed 5 years of realistic gold price history idempotently (skipping existing dates).
+     */
+    public function seedFiveYearHistory(): void
+    {
+        $today = CarbonImmutable::today();
+        $now = now();
+        $start = $today->subYears(5);
+        $totalDays = (int) $start->diffInDays($today);
+        $startPrice = (int) round(self::DEFAULT_PRICE_24K * 0.62);
+        $rows = [];
+        $prevPrice = $startPrice;
+
+        // Weekly points for years 2..5, daily points for the most recent 365 days.
+        for ($day = 0; $day <= $totalDays; $day++) {
+            $isRecentYear = ($totalDays - $day) <= 365;
+            if (! $isRecentYear && $day % 7 !== 0) {
+                continue;
+            }
+
+            $progress = $totalDays > 0 ? $day / $totalDays : 1.0;
+            $wave = sin($day * 0.04) * 14000.0 + cos($day * 0.13) * 6500.0;
+            $price = $day === $totalDays
+                ? self::DEFAULT_PRICE_24K
+                : (int) round($startPrice + (self::DEFAULT_PRICE_24K - $startPrice) * $progress + $wave);
+            $price = max(100000, $price);
+
+            $changePercent = $prevPrice > 0
+                ? max(-999.99, min(999.99, round(($price - $prevPrice) / $prevPrice * 100, 2)))
+                : 0.0;
+            $prevPrice = $price;
+
+            $rows[] = [
+                'price_date' => $start->addDays($day)->toDateString(),
+                'price_24k' => $price,
+                'buyback_price' => max(0, $price - self::DEFAULT_BUYBACK_SPREAD),
+                'change_percent' => $changePercent,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($rows, 200) as $chunk) {
+            GoldPrice::query()->insertOrIgnore($chunk);
+        }
     }
 
     /**

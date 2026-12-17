@@ -21,4 +21,18 @@ class GoldPriceController extends Controller
             'data' => $goldPriceService->marketSummary($range),
         ]);
     }
+
+    /**
+     * Display ordered historical gold prices for 1m, 6m, 1y, 3y, or 5y.
+     */
+    public function history(Request $request, GoldPriceService $goldPriceService): JsonResponse
+    {
+        $range = $request->string('range', '1m')->toString();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Riwayat harga emas berhasil dimuat.',
+            'data' => $goldPriceService->historyByRange($range),
+        ]);
+    }
 }
