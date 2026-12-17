@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/gold_asset.dart';
 import '../services/api_service.dart';
 import '../services/gold_asset_repository.dart';
+import '../widgets/gold_brand_image.dart';
 import 'common.dart';
 import 'gold_asset_form_sheet.dart';
 
@@ -307,9 +308,42 @@ class _KoleksiPageState extends State<KoleksiPage> {
               child: Container(width: 40, height: 4, decoration: BoxDecoration(color: CeColors.cardHigh, borderRadius: BorderRadius.circular(99))),
             ),
             const SizedBox(height: 16),
-            Text(a.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: CeColors.text)),
-            const SizedBox(height: 6),
-            Text('${a.category} • ${a.pieces} keping', style: TextStyle(fontSize: 13, color: categoryColor(a.category))),
+            Row(
+              children: [
+                GoldBrandImage(
+                  brand: a.category,
+                  size: 56,
+                  borderRadius: 10,
+                  padding: 4,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        a.name,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                          color: CeColors.text,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${a.category} • ${a.pieces} keping',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: categoryColor(a.category),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             _DetailRow('Total Berat', '${formatGram(weight)} gram'),
             _DetailRow('Harga Beli', formatRupiah(buy)),
@@ -385,11 +419,11 @@ class _AssetCard extends StatelessWidget {
         decoration: BoxDecoration(color: CeColors.cardDeep, borderRadius: BorderRadius.circular(12)),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: CeColors.cardHigh, borderRadius: BorderRadius.circular(8)),
-              child: Icon(categoryIcon(category), color: categoryColor(category), size: 22),
+            GoldBrandImage(
+              brand: category,
+              size: 44,
+              borderRadius: 8,
+              padding: 3,
             ),
             const SizedBox(width: 12),
             Expanded(

@@ -121,3 +121,66 @@ class GoldMarketPrice {
     };
   }
 }
+
+/// Titik data historis dari endpoint `/api/gold-prices/history`.
+class GoldPriceHistoryPoint {
+  const GoldPriceHistoryPoint({
+    required this.date,
+    required this.pricePerGram,
+  });
+
+  final String date;
+  final int pricePerGram;
+
+  factory GoldPriceHistoryPoint.fromJson(Map<String, dynamic> json) {
+    return GoldPriceHistoryPoint(
+      date: (json['date'] ?? '') as String,
+      pricePerGram: (json['price_per_gram'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// Ringkasan & daftar riwayat harga emas untuk rentang waktu 1m/6m/1y/3y/5y.
+class GoldPriceHistory {
+  const GoldPriceHistory({
+    required this.range,
+    required this.currentPrice,
+    required this.minPrice,
+    required this.maxPrice,
+    required this.changeAmount,
+    required this.changePercent,
+    required this.history,
+  });
+
+  final String range;
+  final int currentPrice;
+  final int minPrice;
+  final int maxPrice;
+  final int changeAmount;
+  final double changePercent;
+  final List<GoldPriceHistoryPoint> history;
+
+  factory GoldPriceHistory.fromJson(Map<String, dynamic> json) {
+    final rawHistory = json['history'];
+    final points = rawHistory is List
+        ? rawHistory
+            .whereType<Map>()
+            .map(
+              (item) => GoldPriceHistoryPoint.fromJson(
+                Map<String, dynamic>.from(item),
+              ),
+            )
+            .toList()
+        : <GoldPriceHistoryPoint>[];
+
+    return GoldPriceHistory(
+      range: (json['range'] ?? '1m') as String,
+      currentPrice: (json['current_price'] as num?)?.toInt() ?? 0,
+      minPrice: (json['min_price'] as num?)?.toInt() ?? 0,
+      maxPrice: (json['max_price'] as num?)?.toInt() ?? 0,
+      changeAmount: (json['change_amount'] as num?)?.toInt() ?? 0,
+      changePercent: (json['change_percent'] as num?)?.toDouble() ?? 0.0,
+      history: points,
+    );
+  }
+}

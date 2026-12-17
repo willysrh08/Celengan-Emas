@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/gold_certificate.dart';
+import '../models/gold_market_price.dart';
 import '../models/user_notification.dart';
 
 /// Hasil pengiriman kode OTP dari server.
@@ -355,6 +356,22 @@ class ApiService {
   /// Menghapus semua notifikasi milik pengguna (DELETE /api/notifications).
   static Future<void> clearAllNotifications() async {
     await deleteJson('/notifications');
+  }
+
+  /// Mengambil riwayat harga emas publik untuk rentang `1m`, `6m`, `1y`, `3y`, `5y`.
+  static Future<GoldPriceHistory> fetchGoldPriceHistory({
+    required String range,
+  }) async {
+    final payload = await getJson(
+      '/gold-prices/history',
+      requiresAuth: false,
+      queryParameters: <String, String>{'range': range},
+    );
+    final data = payload['data'];
+    if (data is! Map) {
+      throw const ApiException('Data riwayat harga emas tidak valid.');
+    }
+    return GoldPriceHistory.fromJson(Map<String, dynamic>.from(data));
   }
 
   /// Memuat daftar sertifikat emas pengguna dengan pencarian opsional.

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/gold_asset.dart';
 import '../services/api_service.dart';
 import '../services/gold_asset_repository.dart';
+import '../widgets/gold_brand_image.dart';
 import 'common.dart';
 
 /// Bottom sheet form untuk mencatat (Create) atau mengubah (Update) aset emas
@@ -61,19 +62,6 @@ class _GoldAssetFormSheet extends StatefulWidget {
 }
 
 class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
-  static const Map<String, String> _brandImageUrls = <String, String>{
-    'PT Aneka Tambang Tbk (ANTAM)':
-        'https://vncojewellery.com/storage/images/storeproduct/1006/product/1656324340133_1gr_2.jpeg',
-    'Galeri 24':
-        'https://www.static-src.com/wcsstore/Indraprastha/images/catalog/full//103/MTA-44691817/galeri24-pegadaian_galeri24-pegadaian_full01.jpg',
-    'UBS Gold':
-        'https://galeri24.co.id/_ipx/f_webp/arjuna/images/d78a2e421993b5a21d0553dc23a04ab5',
-    'King Halim & MiniGold':
-        'https://down-id.img.susercontent.com/file/id-11134207-7r991-lntnyp0cae8706',
-    'Lotus Archi':
-        'https://pandaiemas.id/images/beli-emas/ml-lotusarchi-1g.webp',
-  };
-
   late final TextEditingController _nameController;
   late final TextEditingController _weightController;
   late final TextEditingController _piecesController;
@@ -313,44 +301,14 @@ class _GoldAssetFormSheetState extends State<_GoldAssetFormSheet> {
   }
 
   Widget _buildBrandItem(String category) {
-    final imageUrl = _brandImageUrls[category];
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: imageUrl != null
-                ? Image.network(
-                    imageUrl,
-                    width: 56,
-                    height: 56,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: Icon(
-                        Icons.monetization_on_rounded,
-                        size: 28,
-                        color: CeColors.goldDark,
-                      ),
-                    ),
-                  )
-                : const SizedBox(
-                    width: 56,
-                    height: 56,
-                    child: Icon(
-                      Icons.monetization_on_rounded,
-                      size: 28,
-                      color: CeColors.goldDark,
-                    ),
-                  ),
-          ),
+        GoldBrandImage(
+          brand: category,
+          size: 64,
+          borderRadius: 10,
+          padding: 4,
         ),
         const SizedBox(width: 12),
         Flexible(

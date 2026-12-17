@@ -16,6 +16,7 @@ import 'services/api_service.dart';
 import 'services/gold_asset_repository.dart';
 import 'services/market_price_repository.dart';
 import 'services/transaction_repository.dart';
+import 'widgets/gold_brand_image.dart';
 import 'pages/auth/welcome_page.dart' as services_welcome;
 
 void main() => runApp(const CelenganEmasApp());
@@ -516,35 +517,38 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 20),
 
-            // 2. Live Price Ticker
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(12)),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
-                      const SizedBox(width: 8),
-                      const Text('Harga Toko Hari Ini', style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Text('24K: ${formatRupiah(price24k).replaceFirst('Rp ', 'Rp')}/g', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${priceChange >= 0 ? '▲' : '▼'} ${priceChange.abs().toStringAsFixed(1)}%',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: priceChange >= 0 ? const Color(0xFF34D399) : CeColors.red,
+            // 2. Live Price Ticker (ketuk untuk membuka tab Grafik Harga Pasar)
+            GestureDetector(
+              onTap: () => setState(() => _currentIndex = 3),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(color: const Color(0xFF0D0E10), borderRadius: BorderRadius.circular(12)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle)),
+                        const SizedBox(width: 8),
+                        const Text('Harga Toko Hari Ini', style: TextStyle(fontSize: 12, color: Color(0xFFD0C5AF))),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Text('24K: ${formatRupiah(price24k).replaceFirst('Rp ', 'Rp')}/g', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFF2CA50))),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${priceChange >= 0 ? '▲' : '▼'} ${priceChange.abs().toStringAsFixed(1)}%',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: priceChange >= 0 ? const Color(0xFF34D399) : CeColors.red,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 20),
@@ -700,10 +704,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         Expanded(
                           child: Row(
                             children: [
-                              Container(
-                                width: 44, height: 44,
-                                decoration: BoxDecoration(color: const Color(0xFF292A2C), borderRadius: BorderRadius.circular(8)),
-                                child: Center(child: Icon(categoryIcon(item.category), color: categoryColor(item.category), size: 22)),
+                              GoldBrandImage(
+                                brand: item.category,
+                                size: 44,
+                                borderRadius: 8,
+                                padding: 3,
                               ),
                               const SizedBox(width: 12),
                               Expanded(

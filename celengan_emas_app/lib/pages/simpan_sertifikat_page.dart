@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/gold_asset.dart';
 import '../models/gold_certificate.dart';
 import '../services/api_service.dart';
+import '../widgets/gold_brand_image.dart';
 import 'common.dart';
 
 /// Halaman Manajemen "Simpan Sertifikat" dengan fitur Full CRUD & Upload File.
@@ -407,7 +408,21 @@ class _SimpanSertifikatPageState extends State<SimpanSertifikatPage> {
     );
   }
 
+  String? _resolveCertificateBrand(GoldCertificate cert) {
+    if (cert.goldAssetId != null) {
+      for (final asset in widget.assets) {
+        if (asset.id == cert.goldAssetId) {
+          return asset.category;
+        }
+      }
+    }
+    return resolveGoldBrandKey(cert.issuer) ??
+        resolveGoldBrandKey(cert.goldAssetName) ??
+        resolveGoldBrandKey(cert.title);
+  }
+
   Widget _buildCertificateCard(GoldCertificate cert) {
+    final resolvedBrand = _resolveCertificateBrand(cert);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -419,21 +434,29 @@ class _SimpanSertifikatPageState extends State<SimpanSertifikatPage> {
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: CeColors.gold.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+              if (resolvedBrand != null)
+                GoldBrandImage(
+                  brand: resolvedBrand,
+                  size: 52,
+                  borderRadius: 10,
+                  padding: 4,
+                )
+              else
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: CeColors.gold.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    cert.isPdf
+                        ? Icons.picture_as_pdf_outlined
+                        : Icons.image_outlined,
+                    color: CeColors.gold,
+                    size: 22,
+                  ),
                 ),
-                child: Icon(
-                  cert.isPdf
-                      ? Icons.picture_as_pdf_outlined
-                      : Icons.image_outlined,
-                  color: CeColors.gold,
-                  size: 20,
-                ),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -266,7 +266,7 @@ void main() {
 
         await tester.tap(find.text('Harga Pasar'));
         await tester.pumpAndSettle();
-        expect(find.text('Rp 1.350.000'), findsOneWidget);
+        expect(find.text('Rp 1.350.000'), findsAtLeastNWidgets(1));
       },
       createHttpClient: (_) => _FakeHttpClient((method, uri, body) async {
         if (uri.path.endsWith('/api/user')) {
